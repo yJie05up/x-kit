@@ -1,12 +1,26 @@
-# X Kit
-
-[English](../README.md) | [简体中文](README.zh-CN.md) | **日本語** | [한국어](README.ko.md)
+<div align="center">
+  <img src="assets/logo.svg" width="68" height="68" alt="X Kit logo" />
+  <h1>X Kit</h1>
+  <p>ローカル完結・フローティングなしの統合 X（<code>x.com</code> / <code>twitter.com</code>）ユーザースクリプト</p>
+  <p>
+    <a href="https://github.com/yJie05up/x-kit/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/version-1.2.0-0f1419?style=flat-square" alt="Version 1.2.0" /></a>
+    <a href="https://github.com/yJie05up/x-kit/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/yJie05up/x-kit/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status" /></a>
+    <a href="../LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f1419?style=flat-square" alt="MIT License" /></a>
+    <img src="https://img.shields.io/badge/JavaScript%20%26%20CSS-0f1419?style=flat-square" alt="JavaScript & CSS" />
+    <img src="https://img.shields.io/badge/dependencies-0-0f1419?style=flat-square" alt="Zero dependencies" />
+    <img src="https://img.shields.io/badge/Tampermonkey%20%7C%20ScriptCat-1d9bf0?style=flat-square" alt="Tampermonkey | ScriptCat" />
+  </p>
+  <p>
+    <a href="https://raw.githubusercontent.com/yJie05up/x-kit/main/dist/x-kit.user.js"><img src="https://img.shields.io/badge/Install%20X%20Kit-One%20Click-0f1419?style=for-the-badge" alt="X Kit をワンクリックでインストール" /></a>
+  </p>
+  <p>
+    <a href="../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <strong>日本語</strong> · <a href="README.ko.md">한국어</a>
+  </p>
+</div>
 
 X Kit（v1.2.0）は、Tampermonkey と ScriptCat 向けのローカル完結型 X（`x.com` / `twitter.com`）ユーザースクリプトです。プロフィールとブックマークのランキング、ホームタイムラインの履歴、元画像・動画の保存、Markdown 書き出し、再生制御、任意の表示整理を、1 つの Shadow DOM ドロワー（`#xkit-ui`）にまとめています。画面の隅にフローティングボタンは置きません。
 
 すべての機能で 1 つのネットワークフック（`fetch` / `XHR`）と 1 つの SPA ルート監視を共有し、外部 `@require` 依存はありません。
-
-**[X Kit をワンクリックでインストール](https://raw.githubusercontent.com/yJie05up/x-kit/main/dist/x-kit.user.js)**
 
 ![ライトテーマの Top 投稿・ブックマーク画面](assets/preview-top-light.png)
 
@@ -100,7 +114,7 @@ X の入力欄や投稿エディターにフォーカスがあるときは反応
 
 Tampermonkey を推奨します。ScriptCat でも動作します。
 
-1. Edge で `edge://extensions/` を開き、**開発者モード**を有効にして、Tampermonkey（または ScriptCat）の詳細画面で**ユーザースクリプトを許可**をオンにします。
+1. **Microsoft Edge**（`edge://extensions/`）または **Google Chrome / Chromium**（`chrome://extensions/`）を開き、**デベロッパーモード**を有効にして、Tampermonkey（または ScriptCat）の詳細画面で**ユーザースクリプトを許可**をオンにします。
 2. **[X Kit をインストール](https://raw.githubusercontent.com/yJie05up/x-kit/main/dist/x-kit.user.js)** を開くか、Tampermonkey の**ユーティリティ → ファイルからインポート**で `dist/x-kit.user.js` を読み込みます（ブラウザーへのドラッグ＆ドロップでも可）。
 3. 許可済みローカルフォルダーではなくブラウザー既定のダウンロードサブフォルダーを使う場合は、Tampermonkey の**設定 → 設定モード: 上級者 → ダウンロード BETA → ダウンロードモード: Browser API** を選んで、テンプレートどおりのファイル名で保存されるようにします。
 4. 確認ダイアログで `@connect` ホスト（`api.x.com`、`api.twitter.com`、`cdn.syndication.twimg.com`、`pbs.twimg.com`、`video.twimg.com`）を許可し、`x.com` を再読み込みします。
@@ -125,13 +139,20 @@ Tampermonkey を推奨します。ScriptCat でも動作します。
 
 ## 開発と検証
 
+**Node.js >= 20** が必要です（`npm install` は不要です）。
+
 ```bash
-node tools/build.mjs
-node --test tests/*.test.cjs
-node tests/perf-bench.mjs
+npm run verify   # build + test + bench をまとめて実行
+
+# 個別実行
+npm run build    # または: node tools/build.mjs
+npm test         # または: node --test tests/*.test.cjs
+npm run bench    # または: node tests/perf-bench.mjs
 ```
 
 `node tools/build.mjs` は `dist/x-kit.user.js` を出力し、`vm.Script` で構文を確認します。
+
+関連ドキュメント: [変更履歴](../CHANGELOG.md) · [コントリビュート](../CONTRIBUTING.md) · [セキュリティポリシー](../SECURITY.md)
 
 ## 免責事項
 

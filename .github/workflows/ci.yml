@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Build userscript bundle
+        run: npm run build
+
+      - name: Verify committed dist/ artifacts are up to date
+        run: git diff --exit-code dist/x-kit.user.js dist/build-manifest.json
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run performance benchmark
+        run: npm run bench
+
+      - name: Run static hygiene checks
+        run: |
+          node <<'EOF'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const { createHash } = require('node:crypto');
+
+          const bundlePath = 'dist/x-kit.user.js';
+          const manifest = JSON.parse(fs.readFileSync('dist/build-manifest.json', 'utf8'));
+          const bundleBuf = fs.readFileSync(bundlePath);
+          const bundleText = bundleBuf.toString('utf8');
+          const licenseBuf = fs.readFileSync('LICENSE');
+
+          const sha = buf => createHash('sha256').update(buf).digest('hex');
+          assert.equal(manifest.files['dist/x-kit.user.js'].bytes, bundleBuf.length, 'Bundle byte size mismatch');
+          assert.equal(manifest.files['dist/x-kit.user.js'].sha256, sha(bundleBuf), 'Bundle SHA-256 mismatch');
+          assert.equal(manifest.files['LICENSE'].bytes, licenseBuf.length, 'LICENSE byte size mismatch');
+          assert.equal(manifest.files['LICENSE'].sha256, sha(licenseBuf), 'LICENSE SHA-256 mismatch');
+
+          assert.equal((bundleText.match(/\beval\s*\(/g) || []).length, 0, 'eval() is not allowed in dist/x-kit.user.js');
+          assert.equal((bundleText.match(/\bnew\s+Function\s*\(/g) || []).length, 0, 'new Function() is not allowed in dist/x-kit.user.js');
+
+          const metaMatch = bundleText.match(/\/\/ ==UserScript==([\s\S]*?)\/\/ ==\/UserScript==/);
+          assert.ok(metaMatch, 'Missing UserScript metadata header');
+          const requireHits = metaMatch[1].match(/^\/\/ @require\s+.+$/gm) || [];
+          assert.deepEqual(requireHits, [], 'External @require dependencies are not allowed');
+
+          const { DICTS } = require('./src/i18n.cjs')();
+          const enKeys = Object.keys(DICTS.en);
+          const zhKeys = Object.keys(DICTS.zh);
+          assert.deepEqual(enKeys.filter(k => !zhKeys.includes(k)), [], 'Missing zh i18n keys');
+          assert.deepEqual(zhKeys.filter(k => !enKeys.includes(k)), [], 'Missing en i18n keys');
+
+          console.log('Static hygiene OK:', {
+            bundleBytes: bundleBuf.length,
+            i18nKeys: enKeys.length,
+          });
+          EOF

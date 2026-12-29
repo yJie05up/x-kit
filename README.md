@@ -1,12 +1,26 @@
-# X Kit
-
-**English** | [简体中文](docs/README.zh-CN.md) | [日本語](docs/README.ja.md) | [한국어](docs/README.ko.md)
+<div align="center">
+  <img src="docs/assets/logo.svg" width="68" height="68" alt="X Kit logo" />
+  <h1>X Kit</h1>
+  <p>Local-first, zero-floating unified userscript for X (<code>x.com</code> / <code>twitter.com</code>)</p>
+  <p>
+    <a href="https://github.com/yJie05up/x-kit/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/version-1.2.0-0f1419?style=flat-square" alt="Version 1.2.0" /></a>
+    <a href="https://github.com/yJie05up/x-kit/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/yJie05up/x-kit/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f1419?style=flat-square" alt="MIT License" /></a>
+    <img src="https://img.shields.io/badge/JavaScript%20%26%20CSS-0f1419?style=flat-square" alt="JavaScript & CSS" />
+    <img src="https://img.shields.io/badge/dependencies-0-0f1419?style=flat-square" alt="Zero dependencies" />
+    <img src="https://img.shields.io/badge/Tampermonkey%20%7C%20ScriptCat-1d9bf0?style=flat-square" alt="Tampermonkey | ScriptCat" />
+  </p>
+  <p>
+    <a href="https://raw.githubusercontent.com/yJie05up/x-kit/main/dist/x-kit.user.js"><img src="https://img.shields.io/badge/Install%20X%20Kit-One%20Click-0f1419?style=for-the-badge" alt="Install X Kit (one click)" /></a>
+  </p>
+  <p>
+    <strong>English</strong> · <a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/README.ja.md">日本語</a> · <a href="docs/README.ko.md">한국어</a>
+  </p>
+</div>
 
 X Kit (v1.2.0) is a local-only userscript for X (`x.com` / `twitter.com`) built for Tampermonkey and ScriptCat. It puts profile and bookmark ranking, Home timeline history, original media downloads, Markdown export, playback controls, and optional layout cleanup inside one Shadow DOM drawer (`#xkit-ui`) with no floating corner buttons.
 
 All modules share one network hook (`fetch` and `XHR`), one SPA route observer, and zero external `@require` dependencies.
-
-**[Install X Kit (one click)](https://raw.githubusercontent.com/yJie05up/x-kit/main/dist/x-kit.user.js)**
 
 ![Top Posts and Bookmarks drawer in Light theme](docs/assets/preview-top-light.png)
 
@@ -100,7 +114,7 @@ Shortcuts do nothing while focus is inside X text inputs or composers, and key e
 
 Tampermonkey is recommended; ScriptCat is also supported.
 
-1. In Microsoft Edge, open `edge://extensions/`, turn on **Developer mode**, and enable **Allow User Scripts** on the Tampermonkey (or ScriptCat) extension details page.
+1. In **Microsoft Edge** (`edge://extensions/`) or **Google Chrome / Chromium** (`chrome://extensions/`), turn on **Developer mode**, and enable **Allow User Scripts** on the Tampermonkey (or ScriptCat) extension details page.
 2. Click **[Install X Kit](https://raw.githubusercontent.com/yJie05up/x-kit/main/dist/x-kit.user.js)**, or import `dist/x-kit.user.js` from Tampermonkey's **Utilities → Import from file** (or drag and drop the file onto the browser). Confirm **Install**.
 3. If you save to the browser's default Downloads subfolder rather than an authorized local folder, set Tampermonkey **Settings → Config mode: Advanced → Downloads BETA → Download Mode: Browser API** so filenames follow your template.
 4. Approve the `@connect` hosts when prompted (`api.x.com`, `api.twitter.com`, `cdn.syndication.twimg.com`, `pbs.twimg.com`, `video.twimg.com`) and reload `x.com`.
@@ -125,13 +139,20 @@ Tampermonkey is recommended; ScriptCat is also supported.
 
 ## Development
 
+Requires **Node.js >= 20** (zero `npm install` needed).
+
 ```bash
-node tools/build.mjs
-node --test tests/*.test.cjs
-node tests/perf-bench.mjs
+npm run verify   # runs build + test + bench
+
+# Individual scripts
+npm run build    # or: node tools/build.mjs
+npm test         # or: node --test tests/*.test.cjs
+npm run bench    # or: node tests/perf-bench.mjs
 ```
 
 `node tools/build.mjs` bundles the modules into `dist/x-kit.user.js` and checks syntax with `vm.Script`.
+
+See also: [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security Policy](SECURITY.md)
 
 ## Disclaimer
 

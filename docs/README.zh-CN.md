@@ -1,12 +1,26 @@
-# X Kit
-
-[English](../README.md) | **简体中文** | [日本語](README.ja.md) | [한국어](README.ko.md)
+<div align="center">
+  <img src="assets/logo.svg" width="68" height="68" alt="X Kit logo" />
+  <h1>X Kit</h1>
+  <p>纯本地、零悬浮的 X（<code>x.com</code> / <code>twitter.com</code>）一体化油猴脚本</p>
+  <p>
+    <a href="https://github.com/yJie05up/x-kit/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/version-1.2.0-0f1419?style=flat-square" alt="Version 1.2.0" /></a>
+    <a href="https://github.com/yJie05up/x-kit/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/yJie05up/x-kit/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status" /></a>
+    <a href="../LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f1419?style=flat-square" alt="MIT License" /></a>
+    <img src="https://img.shields.io/badge/JavaScript%20%26%20CSS-0f1419?style=flat-square" alt="JavaScript & CSS" />
+    <img src="https://img.shields.io/badge/dependencies-0-0f1419?style=flat-square" alt="Zero dependencies" />
+    <img src="https://img.shields.io/badge/Tampermonkey%20%7C%20ScriptCat-1d9bf0?style=flat-square" alt="Tampermonkey | ScriptCat" />
+  </p>
+  <p>
+    <a href="https://raw.githubusercontent.com/yJie05up/x-kit/main/dist/x-kit.user.js"><img src="https://img.shields.io/badge/Install%20X%20Kit-One%20Click-0f1419?style=for-the-badge" alt="一键安装 X Kit" /></a>
+  </p>
+  <p>
+    <a href="../README.md">English</a> · <strong>简体中文</strong> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a>
+  </p>
+</div>
 
 X Kit（v1.2.0）是一个只在本地运行的 X（`x.com` / `twitter.com`）油猴脚本，适用于 Tampermonkey（篡改猴）和 ScriptCat（脚本猫）。它把主页与书签排行、首页回溯、原图原视频下载、Markdown 导出、阅读与播放控制以及可选的页面净化收进同一个 Shadow DOM 右侧抽屉（`#xkit-ui`），不在页面角落放置悬浮按钮。
 
 所有模块共用一个网络钩子（`fetch` + `XHR`）和一个 SPA 路由监听，不包含任何外部 `@require` 依赖。
-
-**[一键安装 X Kit](https://raw.githubusercontent.com/yJie05up/x-kit/main/dist/x-kit.user.js)**
 
 ![浅色模式下的热门与书签面板](assets/preview-top-light.png)
 
@@ -100,7 +114,7 @@ X Kit（v1.2.0）是一个只在本地运行的 X（`x.com` / `twitter.com`）�
 
 推荐使用 Tampermonkey（篡改猴），也兼容 ScriptCat（脚本猫）。
 
-1. 在 Edge 浏览器打开 `edge://extensions/`，打开**开发者模式**，并进入 Tampermonkey（或 ScriptCat）详情页开启**允许运行用户脚本**。
+1. 在 **Microsoft Edge**（`edge://extensions/`）或 **Google Chrome / Chromium**（`chrome://extensions/`）打开扩展管理页，开启**开发者模式**，并进入 Tampermonkey（或 ScriptCat）详情页开启**允许运行用户脚本**。
 2. 点击**[一键安装 X Kit](https://raw.githubusercontent.com/yJie05up/x-kit/main/dist/x-kit.user.js)**，或在 Tampermonkey **实用工具 → 从文件导入**中选择 `dist/x-kit.user.js`（也可拖入浏览器窗口），确认安装。
 3. 若使用浏览器默认下载目录的子文件夹（而非已授权的本地绝对路径），请在 Tampermonkey 的**设置 → 配置模式：高级 → 下载 BETA → 下载模式**中选择 **Browser API**，确保文件名按模板生成。
 4. 按提示允许 `@connect` 域名（`api.x.com`、`api.twitter.com`、`cdn.syndication.twimg.com`、`pbs.twimg.com`、`video.twimg.com`），刷新 `x.com`。
@@ -125,13 +139,20 @@ X Kit（v1.2.0）是一个只在本地运行的 X（`x.com` / `twitter.com`）�
 
 ## 开发与测试
 
+需要 **Node.js >= 20**（无需 `npm install`）。
+
 ```bash
-node tools/build.mjs
-node --test tests/*.test.cjs
-node tests/perf-bench.mjs
+npm run verify   # 一键运行 build + test + bench
+
+# 分步执行
+npm run build    # 或: node tools/build.mjs
+npm test         # 或: node --test tests/*.test.cjs
+npm run bench    # 或: node tests/perf-bench.mjs
 ```
 
 `node tools/build.mjs` 会生成单文件产物 `dist/x-kit.user.js` 并使用 `vm.Script` 校验语法。
+
+相关文档：[更新日志](../CHANGELOG.md) · [贡献指南](../CONTRIBUTING.md) · [安全说明](../SECURITY.md)
 
 ## 免责声明
 

@@ -12,9 +12,9 @@ const MANIFEST_PATH = path.join(ROOT, 'dist', 'build-manifest.json');
 const VERIF_DIR = path.join(ROOT, 'dist', 'verification');
 const REPORT_PATH = path.join(VERIF_DIR, 'xkit-browser-report.json');
 const BRAIN_DIR = process.env.XKIT_ARTIFACT_DIR || '';
-const EDGE_PATH = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const PLAYWRIGHT_ENTRY = 'file:///F:/vibe-coding/_probe/pw/node_modules/playwright-core/index.mjs';
-const NODE_EXE = 'C:/nvm4w/nodejs/node.exe';
+const EDGE_PATH = process.env.XKIT_BROWSER_PATH || (process.platform === 'win32' ? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' : '');
+const PLAYWRIGHT_ENTRY = process.env.XKIT_PLAYWRIGHT_ENTRY || 'playwright-core';
+const NODE_EXE = process.env.XKIT_NODE_EXE || process.execPath;
 
 const SCREENSHOTS = [
   'light-profile-closed.png',
@@ -443,7 +443,12 @@ async function runStaticAudit() {
   assert.deepEqual(localUserPathHits, [], `Found local user path in dist/x-kit.user.js: ${localUserPathHits.join(', ')}`);
 
   // Strict top-level & src stylesheet allowlist (stronger than name denylists)
-  const allowedTopLevel = new Set(['.git', '.gitignore', 'LICENSE', 'README.md', 'dist', 'docs', 'src', 'tests', 'tools']);
+  const allowedTopLevel = new Set([
+    '.git', '.gitattributes', '.github', '.gitignore',
+    'CHANGELOG.md', 'CODE_OF_CONDUCT.md', 'CONTRIBUTING.md',
+    'LICENSE', 'README.md', 'SECURITY.md',
+    'dist', 'docs', 'package.json', 'src', 'tests', 'tools',
+  ]);
   const unexpectedTopLevel = readdirSync(ROOT).filter((entry) => !allowedTopLevel.has(entry));
   assert.deepEqual(unexpectedTopLevel, [], `Unexpected top-level repo entries: ${unexpectedTopLevel.join(', ')}`);
 
@@ -505,7 +510,7 @@ function runUnitTests() {
   const combined = (proc.stdout || '') + '\n' + (proc.stderr || '');
   assert.equal(proc.status, 0, `Unit tests failed (exit ${proc.status}):\n${combined}`);
   const getCount = (k) => {
-    const m = combined.match(new RegExp(`ℹ ${k} (\\d+)`));
+    const m = combined.match(new RegExp(`(?:ℹ|#) ${k} (\\d+)`));
     return m ? Number(m[1]) : -1;
   };
   const summary = {
@@ -1183,7 +1188,7 @@ async function runBrowserE2E() {
   if (BRAIN_DIR) await fs.mkdir(BRAIN_DIR, { recursive: true });
 
   const browser = await chromium.launch({
-    executablePath: EDGE_PATH,
+    ...(EDGE_PATH ? { executablePath: EDGE_PATH } : {}),
     headless: true,
     args: ['--no-sandbox', '--disable-gpu-sandbox', '--disable-dev-shm-usage'],
   });

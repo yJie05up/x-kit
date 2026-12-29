@@ -1,0 +1,44 @@
+name: Feature Request
+description: Suggest an improvement or new local-first capability for X Kit.
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Module area
+      options:
+        - Top Posts & Bookmarks
+        - Home Timeline Rewind
+        - Original Media Downloader / ZIP
+        - Downloads Tab & Preview Modal
+        - Thread & Article Markdown Export
+        - Reading & Playback (M1–M4)
+        - Clean Focus
+        - UI / Anchors / i18n
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Use case or problem
+      description: What workflow or friction does this solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe how you would like it to work and stay consistent with X Kit's zero-floating Shadow DOM UI.
+    validations:
+      required: true
+
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Local-first / privacy notes
+      description: Does this require any new @connect host, storage key, or account mutation? (X Kit aims to stay local-only with zero external @require dependencies.)
+    validations:
+      required: false

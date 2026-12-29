@@ -1,0 +1,79 @@
+name: Bug Report
+description: Report a bug, broken X layout selector, download error, or unexpected behavior.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Please do **not** paste cookies, tokens, or private account data.
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: e.g. Microsoft Edge 143 / Google Chrome 143
+    validations:
+      required: true
+
+  - type: dropdown
+    id: manager
+    attributes:
+      label: Userscript manager
+      options:
+        - Tampermonkey
+        - ScriptCat
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: manager-version
+    attributes:
+      label: Userscript manager version
+      placeholder: e.g. Tampermonkey 5.4.0
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: X Kit version
+      value: 1.2.0
+    validations:
+      required: true
+
+  - type: input
+    id: route-theme
+    attributes:
+      label: X route and theme
+      placeholder: e.g. /home (Dark), /username (Light), /i/bookmarks (Dim)
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Please list the exact steps to trigger the issue.
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-actual
+    attributes:
+      label: Expected vs. actual behavior
+      placeholder: What did you expect to happen, and what happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console errors / screenshots
+      description: Optional console output (prefixed with [X Kit]) or screenshots. Remove any personal tokens or URLs before posting.
+    validations:
+      required: false
