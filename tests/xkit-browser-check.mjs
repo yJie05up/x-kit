@@ -3502,6 +3502,195 @@ async function runBrowserE2E() {
       assert.equal(v120PageErrors.length, 0, `v1.2.0 page errors: ${v120PageErrors.join(' | ')}`);
       assert.equal(v120ConsoleErrors.length, 0, `v1.2.0 console errors: ${v120ConsoleErrors.join(' | ')}`);
 
+      // Stage 21: X 20px Action-Bar Alignment & X-Native Icon Craft Audit
+      await v120Page.evaluate(() => {
+        // Close drawer & reset eye-care/wide overrides so Light audit reflects default X card cleanly
+        const sr = document.getElementById('xkit-ui').shadowRoot;
+        sr.querySelector('.xk-close-btn, .xk-icon-btn[aria-label="Close"]')?.click();
+        const feed = document.getElementById('x-profile-feed');
+        const card = document.createElement('article');
+        card.id = 'xkit-actionbar-audit-card';
+        card.setAttribute('data-testid', 'tweet');
+        card.style.cssText = 'padding:12px 16px;background:#fff;border-bottom:1px solid #eff3f4;';
+        card.innerHTML = `
+          <div style="display:flex;gap:12px;align-items:flex-start;">
+            <div style="width:40px;height:40px;border-radius:9999px;background:#cfd9de;flex:none;"></div>
+            <div style="flex:1;min-width:0;">
+              <div data-testid="User-Name" style="display:flex;gap:6px;align-items:center;font-size:15px;">
+                <a href="/auditauthor" style="font-weight:700;color:#0f1419;text-decoration:none;">Audit Author</a>
+                <a href="/auditauthor" style="color:#536471;text-decoration:none;">@auditauthor</a>
+                <span>·</span>
+                <a href="/auditauthor/status/1999000000000000777" style="color:#536471;text-decoration:none;"><time datetime="2026-12-29T12:00:00Z">2h</time></a>
+              </div>
+              <p data-testid="tweetText" style="margin:4px 0 8px;font-size:15px;color:#0f1419;">Testing native 20px X action-bar geometry with top-aligned Grok slot.</p>
+              <div data-testid="tweetPhoto" style="border-radius:16px;overflow:hidden;margin-bottom:12px;max-height:140px;">
+                <img src="https://pbs.twimg.com/media/XkActionBarAudit?format=jpg&name=medium" style="width:100%;height:110px;object-fit:cover;display:block;" alt="" />
+              </div>
+              <div id="xkit-audit-group" role="group" style="display:flex;align-items:stretch;justify-content:space-between;column-gap:4px;min-height:20px;max-width:510px;margin-top:4px;">
+                <div style="flex:1;display:flex;align-items:center;gap:4px;color:#536471;font-size:13px;min-width:0;">
+                  <svg viewBox="0 0 24 24" fill="currentColor" style="width:18.75px;height:18.75px;flex:none;"><path d="M1.751 10c0-4.42 3.584-8 8.005-8h4.366c4.49 0 8.129 3.64 8.129 8.13 0 2.96-1.607 5.68-4.196 7.11l-8.054 4.46v-3.69h-.067c-4.49.1-8.183-3.51-8.183-8.01zm8.005-6c-3.317 0-6.005 2.69-6.005 6 0 3.37 2.77 6.08 6.138 6.01l.351-.01h1.761v2.3l5.087-2.81c1.951-1.08 3.163-3.13 3.163-5.36 0-3.39-2.744-6.13-6.129-6.13H9.756z"/></svg>
+                </div>
+                <div style="flex:1;display:flex;align-items:center;gap:4px;color:#536471;font-size:13px;min-width:0;">
+                  <svg viewBox="0 0 24 24" fill="currentColor" style="width:18.75px;height:18.75px;flex:none;"><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88zM16.5 6H11V4h5.5c2.209 0 4 1.79 4 4v8.45l2.068-1.93 1.364 1.46-4.432 4.14-4.432-4.14 1.364-1.46 2.068 1.93V8c0-1.1-.896-2-2-2z"/></svg>
+                  <span>354</span>
+                </div>
+                <div style="flex:1;display:flex;align-items:center;gap:4px;color:#536471;font-size:13px;min-width:0;">
+                  <svg viewBox="0 0 24 24" fill="currentColor" style="width:18.75px;height:18.75px;flex:none;"><path d="M16.697 5.5c-1.222-.06-2.679.51-3.89 2.16l-.805 1.09-.806-1.09C9.984 6.01 8.526 5.44 7.304 5.5c-1.243.07-2.349.78-2.91 1.91-.552 1.12-.633 2.78.479 4.82 1.074 1.97 3.257 4.27 7.129 6.61 3.87-2.34 6.052-4.64 7.126-6.61 1.111-2.04 1.03-3.7.477-4.82-.561-1.13-1.666-1.84-2.908-1.91zm4.187 7.69c-1.351 2.48-4.001 5.12-8.379 7.67l-.503.3-.504-.3c-4.379-2.55-7.029-5.19-8.382-7.67-1.36-2.5-1.41-4.86-.514-6.67.887-1.79 2.647-2.91 4.601-3.01 1.651-.09 3.368.56 4.798 2.01 1.429-1.45 3.146-2.1 4.796-2.01 1.954.1 3.714 1.22 4.601 3.01.896 1.81.846 4.17-.514 6.67z"/></svg>
+                  <span>7.6K</span>
+                </div>
+                <div style="flex:1;display:flex;align-items:center;gap:4px;color:#536471;font-size:13px;min-width:0;">
+                  <svg viewBox="0 0 24 24" fill="currentColor" style="width:18.75px;height:18.75px;flex:none;"><path d="M8.75 21V3h2v18h-2zM18 21V8.5h2V21h-2zM4 21l.004-10h2L6 21H4zm9.248 0v-7h2v7h-2z"/></svg>
+                  <span>23.1万</span>
+                </div>
+                <div id="xkit-audit-grok" style="align-self:flex-start;height:20px;display:inline-flex;align-items:center;justify-content:center;color:#536471;margin-right:8px;flex:none;">
+                  <svg viewBox="0 0 33 32" fill="currentColor" style="width:18.75px;height:18.75px;flex:none;"><path d="M12.745 20.54l10.97-8.19c.539-.4 1.307-.244 1.564.38 1.349 3.288.746 7.241-1.938 9.955-2.683 2.714-6.417 3.31-9.83 1.954l-3.728 1.745c5.347 3.697 11.84 2.782 15.898-1.324 3.219-3.255 4.216-7.692 3.284-11.693l.008.009c-1.351-5.878.332-8.227 3.782-13.031L33 0l-4.54 4.59v-.014L12.743 20.544m-2.263 1.987c-3.837-3.707-3.175-9.446.1-12.755 2.42-2.449 6.388-3.448 9.852-1.979l3.72-1.737c-.67-.49-1.53-1.017-2.515-1.387-4.455-1.854-9.789-.931-13.41 2.728-3.483 3.523-4.579 8.94-2.697 13.561 1.405 3.454-.899 5.898-3.22 8.364C1.49 30.2.666 31.074 0 32l10.478-9.466"/></svg>
+                </div>
+                <div style="display:inline-flex;align-items:center;gap:12px;height:20px;flex:none;color:#536471;">
+                  <span id="xkit-audit-bookmark" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;">
+                    <svg viewBox="0 0 24 24" fill="currentColor" style="width:18.75px;height:18.75px;flex:none;"><path d="M4 4.5C4 3.12 5.119 2 6.5 2h11C18.881 2 20 3.12 20 4.5v18.44l-8-5.71-8 5.71V4.5zM6.5 4c-.276 0-.5.22-.5.5v14.56l6-4.29 6 4.29V4.5c0-.28-.224-.5-.5-.5h-11z"/></svg>
+                  </span>
+                  <span id="xkit-audit-share" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;">
+                    <svg viewBox="0 0 24 24" fill="currentColor" style="width:18.75px;height:18.75px;flex:none;"><path d="M12 2.59l5.7 5.7-1.41 1.42L13 6.41V16h-2V6.41l-3.3 3.3-1.41-1.42L12 2.59zM21 15l-.02 3.51c0 1.38-1.12 2.49-2.5 2.49H5.5C4.11 21 3 19.88 3 18.5V15h2v3.5c0 .28.22.5.5.5h12.98c.28 0 .5-.22.5-.5L19 15h2z"/></svg>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        feed.prepend(card);
+        card.scrollIntoView({ block: 'center' });
+      });
+      await v120Page.waitForTimeout(300);
+
+      // Turn off eyeCareLight on body so screenshot shows pure white X surface + hover halo test
+      await v120Page.evaluate(() => {
+        document.documentElement.classList.remove('xkit-eyecare', 'xkit-wide-timeline');
+      });
+      await v120Page.waitForTimeout(80);
+
+      const actionBarAudit = await v120Page.evaluate(() => {
+        const group = document.getElementById('xkit-audit-group');
+        const grok = document.getElementById('xkit-audit-grok');
+        const bookmark = document.getElementById('xkit-audit-bookmark');
+        const share = document.getElementById('xkit-audit-share');
+        const cluster = group.querySelector('.xkit-action-cluster');
+        const allBtn = group.querySelector('.xmd-plus-all');
+        const mdBtn = group.querySelector('.xmd-plus-md');
+        if (!cluster || !allBtn || !mdBtn) {
+          return { ok: false, reason: 'missing cluster or buttons' };
+        }
+        const gR = group.getBoundingClientRect();
+        const rGrok = grok.getBoundingClientRect();
+        const rBm = bookmark.getBoundingClientRect();
+        const rSh = share.getBoundingClientRect();
+        const rAll = allBtn.getBoundingClientRect();
+        const rMd = mdBtn.getBoundingClientRect();
+        const cy = (r) => r.top + r.height / 2;
+        const overlaps = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+        const allSvg = allBtn.querySelector('svg');
+        const mdSvg = mdBtn.querySelector('svg');
+        const allSvgR = allSvg.getBoundingClientRect();
+        const mdSvgR = mdSvg.getBoundingClientRect();
+
+        // Hit-test 5px outside the 20px button box (inside the 34px ::before halo)
+        const hitLeftOfAll = document.elementFromPoint(rAll.left - 5, cy(rAll));
+        const hitAboveMd = document.elementFromPoint(rMd.left + rMd.width / 2, rMd.top - 5);
+        const haloHitsAll = Boolean(hitLeftOfAll && (hitLeftOfAll === allBtn || allBtn.contains(hitLeftOfAll)));
+        const haloHitsMd = Boolean(hitAboveMd && (hitAboveMd === mdBtn || mdBtn.contains(hitAboveMd)));
+
+        let allClickFired = false;
+        const onAll = (e) => { allClickFired = true; e.stopImmediatePropagation(); e.preventDefault(); };
+        allBtn.addEventListener('click', onAll, { capture: true, once: true });
+        if (hitLeftOfAll) hitLeftOfAll.click();
+        allBtn.removeEventListener('click', onAll, { capture: true });
+
+        return {
+          ok: true,
+          groupHeight: gR.height,
+          grokDeltaY: Math.abs(cy(rGrok) - cy(rSh)),
+          bmDeltaY: Math.abs(cy(rBm) - cy(rSh)),
+          allDeltaY: Math.abs(cy(rAll) - cy(rSh)),
+          mdDeltaY: Math.abs(cy(rMd) - cy(rSh)),
+          allSize: { w: rAll.width, h: rAll.height },
+          mdSize: { w: rMd.width, h: rMd.height },
+          allSvgSize: { w: allSvgR.width, h: allSvgR.height, fill: allSvg.getAttribute('fill'), stroke: allSvg.getAttribute('stroke') },
+          mdSvgSize: { w: mdSvgR.width, h: mdSvgR.height, fill: mdSvg.getAttribute('fill'), stroke: mdSvg.getAttribute('stroke') },
+          allLeftOfMd: rAll.right < rMd.left,
+          sameParentCluster: allBtn.parentElement === cluster && mdBtn.parentElement === cluster,
+          anyOverlap: (
+            overlaps(rGrok, rBm) ||
+            overlaps(rBm, rSh) ||
+            overlaps(rSh, rAll) ||
+            overlaps(rAll, rMd) ||
+            overlaps(rGrok, rAll) ||
+            overlaps(rGrok, rMd)
+          ),
+          haloHitsAll,
+          haloHitsMd,
+          allClickFired,
+        };
+      });
+
+      assert.equal(actionBarAudit.ok, true, `Action-bar audit failed: ${JSON.stringify(actionBarAudit)}`);
+      assert.ok(actionBarAudit.groupHeight <= 22, `[role="group"] height inflated to ${actionBarAudit.groupHeight}px (expected <= 22px)`);
+      assert.ok(actionBarAudit.grokDeltaY <= 1.5, `Grok centerY delta vs Share too high: ${actionBarAudit.grokDeltaY}px`);
+      assert.ok(actionBarAudit.bmDeltaY <= 1.5, `Bookmark centerY delta vs Share too high: ${actionBarAudit.bmDeltaY}px`);
+      assert.ok(actionBarAudit.allDeltaY <= 1.5, `Download centerY delta vs Share too high: ${actionBarAudit.allDeltaY}px`);
+      assert.ok(actionBarAudit.mdDeltaY <= 1.5, `Markdown centerY delta vs Share too high: ${actionBarAudit.mdDeltaY}px`);
+      assert.equal(actionBarAudit.allSize.w, 20, `Download button width must be 20px, got ${actionBarAudit.allSize.w}`);
+      assert.equal(actionBarAudit.allSize.h, 20, `Download button height must be 20px, got ${actionBarAudit.allSize.h}`);
+      assert.equal(actionBarAudit.mdSize.w, 20, `Markdown button width must be 20px, got ${actionBarAudit.mdSize.w}`);
+      assert.equal(actionBarAudit.mdSize.h, 20, `Markdown button height must be 20px, got ${actionBarAudit.mdSize.h}`);
+      assert.ok(actionBarAudit.allSvgSize.w >= 18.5 && actionBarAudit.allSvgSize.w <= 19, `Download SVG width unexpected: ${actionBarAudit.allSvgSize.w}`);
+      assert.ok(actionBarAudit.mdSvgSize.w >= 18.5 && actionBarAudit.mdSvgSize.w <= 19, `Markdown SVG width unexpected: ${actionBarAudit.mdSvgSize.w}`);
+      assert.equal(actionBarAudit.allSvgSize.fill, 'currentColor', 'Download SVG must use fill="currentColor"');
+      assert.equal(actionBarAudit.mdSvgSize.fill, 'currentColor', 'Markdown SVG must use fill="currentColor"');
+      assert.equal(actionBarAudit.allSvgSize.stroke, null, 'Download SVG must NOT use stroke');
+      assert.equal(actionBarAudit.mdSvgSize.stroke, null, 'Markdown SVG must NOT use stroke');
+      assert.equal(actionBarAudit.allLeftOfMd, true, '.xmd-plus-all must sit to the left of .xmd-plus-md');
+      assert.equal(actionBarAudit.sameParentCluster, true, 'Both buttons must share .xkit-action-cluster');
+      assert.equal(actionBarAudit.anyOverlap, false, 'Action-bar icons must not overlap');
+      assert.equal(actionBarAudit.haloHitsAll, true, '5px outside Download box must still hit Download button via ::before halo');
+      assert.equal(actionBarAudit.haloHitsMd, true, '5px outside Markdown box must still hit Markdown button via ::before halo');
+      assert.equal(actionBarAudit.allClickFired, true, 'Click on ::before halo 5px outside Download box must trigger click');
+
+      // Capture 2x crisp close-up screenshot of the rendered action bar (hover Download? keep resting state crisp)
+      const shotPageCtx = await browser.newContext({ viewport: { width: 1280, height: 820 }, deviceScaleFactor: 2 });
+      const shotPage = await shotPageCtx.newPage();
+      try {
+        await shotPage.addInitScript({ content: userscriptSrc });
+        const auditHtml = await v120Page.evaluate(() => {
+          const card = document.getElementById('xkit-actionbar-audit-card');
+          const styleEl = document.getElementById('xkit-page-css');
+          const clone = card.cloneNode(true);
+          clone.querySelectorAll('.xkit-action-cluster, .xmd-plus-download, .xmd-plus-all, .xmd-plus-md, .xkit-exact-time').forEach((el) => el.remove());
+          clone.querySelectorAll('time[data-xkit-time-hidden]').forEach((el) => el.removeAttribute('data-xkit-time-hidden'));
+          return `<!doctype html><html><head><meta charset="utf-8"><style>
+            html,body{margin:0;padding:24px;background:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;}
+            #wrap{max-width:598px;border:1px solid #eff3f4;border-radius:16px;overflow:hidden;background:#fff;}
+          </style></head><body><div id="wrap">${clone.outerHTML}</div></body></html>`;
+        });
+        await shotPage.route('https://x.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: auditHtml }));
+        await shotPage.route('https://pbs.twimg.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="140"><rect width="600" height="140" fill="#e6ecf0"/></svg>' }));
+        await shotPage.goto('https://x.com/auditauthor', { waitUntil: 'domcontentloaded' });
+        await shotPage.waitForSelector('#xkit-audit-group .xkit-action-cluster', { state: 'visible', timeout: 8000 });
+        await shotPage.waitForTimeout(150);
+        const clipBox = await shotPage.evaluate(() => {
+          const g = document.getElementById('xkit-audit-group').getBoundingClientRect();
+          return {
+            x: Math.max(0, Math.floor(g.x - 16)),
+            y: Math.max(0, Math.floor(g.y - 24)),
+            width: Math.ceil(g.width + 32),
+            height: Math.ceil(g.height + 48),
+          };
+        });
+        const auditPath = BRAIN_DIR ? path.join(BRAIN_DIR, 'action-bar-audit.png') : path.join(VERIF_DIR, 'action-bar-audit.png');
+        await shotPage.screenshot({ path: auditPath, clip: clipBox });
+        savedScreenshots.push(auditPath);
+      } finally {
+        await shotPageCtx.close();
+      }
+
       enhancementsAudit = {
         m1Default,
         m1Toggle,
@@ -3512,6 +3701,7 @@ async function runBrowserE2E() {
         m3Check,
         m4Check,
         m5Check,
+        actionBarAudit,
         v120PageErrors,
         v120ConsoleErrors,
       };

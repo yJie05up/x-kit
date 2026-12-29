@@ -105,15 +105,30 @@ html:not([data-xkit-theme]) {
   animation: xmd-plus-spin 1s linear infinite;
 }
 
-.xmd-plus-all {
+.xkit-action-cluster {
+  display: inline-flex !important;
+  align-items: center !important;
+  align-self: center !important;
+  flex: 0 0 auto !important;
+  height: 20px !important;
+  gap: 12px !important;
+  margin: 0 0 0 8px !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  line-height: 0 !important;
+}
+
+.xmd-plus-all,
+.xmd-plus-md {
+  position: relative !important;
   display: inline-flex !important;
   align-self: center !important;
   align-items: center !important;
   justify-content: center !important;
   box-sizing: border-box !important;
-  flex: 0 0 36px !important;
-  width: 36px !important;
-  height: 36px !important;
+  flex: 0 0 20px !important;
+  width: 20px !important;
+  height: 20px !important;
   min-width: 0 !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -121,32 +136,63 @@ html:not([data-xkit-theme]) {
   background: transparent !important;
   border: 0 !important;
   border-radius: 9999px !important;
+  overflow: visible !important;
   cursor: pointer !important;
   line-height: 0 !important;
   vertical-align: middle !important;
-  transition: color .15s ease, background-color .15s ease;
+  transition: color .15s ease;
 }
 
-.xmd-plus-all > svg {
+.xmd-plus-all::before,
+.xmd-plus-md::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: -7px !important;
+  border-radius: 9999px !important;
+  background: transparent !important;
+  transition: background-color .15s ease;
+}
+
+.xmd-plus-all > svg,
+.xmd-plus-md > svg {
+  position: relative !important;
+  z-index: 1 !important;
   display: block !important;
   flex: none !important;
-  width: 18px !important;
-  height: 18px !important;
+  width: 18.75px !important;
+  height: 18.75px !important;
 }
 
-.xmd-plus-all:hover {
+.xmd-plus-all:hover,
+.xmd-plus-md:hover {
   color: #1d9bf0 !important;
+  background: transparent !important;
+}
+
+.xmd-plus-all:hover::before,
+.xmd-plus-md:hover::before {
   background: rgba(29, 155, 240, .10) !important;
 }
 
-.xmd-plus-all:disabled {
+.xmd-plus-all:active::before,
+.xmd-plus-md:active::before {
+  background: rgba(29, 155, 240, .18) !important;
+}
+
+.xmd-plus-all:disabled,
+.xmd-plus-md:disabled {
   opacity: .55 !important;
 }
 
-.xmd-plus-download:focus-visible,
-.xmd-plus-all:focus-visible {
+.xmd-plus-download:focus-visible {
   outline: 2px solid #1d9bf0 !important;
   outline-offset: 2px !important;
+}
+
+.xmd-plus-all:focus-visible,
+.xmd-plus-md:focus-visible {
+  outline: 2px solid #1d9bf0 !important;
+  outline-offset: 4px !important;
 }
 
 #xkit-profile-top-btn {
@@ -299,49 +345,6 @@ html:not([data-xkit-theme]) {
   display: none;
 }
 
-.xmd-plus-md {
-  display: inline-flex !important;
-  align-self: center !important;
-  align-items: center !important;
-  justify-content: center !important;
-  box-sizing: border-box !important;
-  flex: 0 0 36px !important;
-  width: 36px !important;
-  height: 36px !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  color: var(--xkit-p-muted) !important;
-  background: transparent !important;
-  border: 0 !important;
-  border-radius: 9999px !important;
-  cursor: pointer !important;
-  line-height: 0 !important;
-  vertical-align: middle !important;
-  transition: color .15s ease, background-color .15s ease;
-}
-
-.xmd-plus-md > svg {
-  display: block !important;
-  flex: none !important;
-  width: 18px !important;
-  height: 18px !important;
-}
-
-.xmd-plus-md:hover {
-  color: #1d9bf0 !important;
-  background: rgba(29, 155, 240, .10) !important;
-}
-
-.xmd-plus-md:disabled {
-  opacity: .55 !important;
-}
-
-.xmd-plus-md:focus-visible {
-  outline: 2px solid #1d9bf0 !important;
-  outline-offset: 2px !important;
-}
-
 html.xkit-hide-ads [data-xkit-ad="1"] {
   display: none !important;
 }
@@ -420,7 +423,9 @@ html[data-xkit-theme="light"].xkit-eyecare [data-testid="sidebarColumn"] {
 @media (prefers-reduced-motion: reduce) {
   .xmd-plus-download,
   .xmd-plus-all,
+  .xmd-plus-all::before,
   .xmd-plus-md,
+  .xmd-plus-md::before,
   #xkit-profile-top-btn,
   #xkit-nav-btn {
     transition: none !important;

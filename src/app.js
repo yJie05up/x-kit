@@ -2671,16 +2671,34 @@ function guarded(btn, fn) {
   };
 }
 
+function ensureActionCluster(actionGroup, root) {
+  if (!actionGroup) return root;
+  let cluster = [...actionGroup.children].find(el => el.classList?.contains('xkit-action-cluster'));
+  if (!cluster) {
+    cluster = makeEl('div', 'xkit-action-cluster');
+    actionGroup.appendChild(cluster);
+  }
+  return cluster;
+}
+
+function pruneEmptyActionClusters() {
+  for (const cluster of document.querySelectorAll('.xkit-action-cluster')) {
+    if (!cluster.children.length) cluster.remove();
+  }
+}
+
 function removeMediaButtons() {
   for (const btn of activeMediaButtons) btn.remove();
   activeMediaButtons.clear();
   for (const el of document.querySelectorAll('.xmd-plus-download, .xmd-plus-all')) el.remove();
+  pruneEmptyActionClusters();
 }
 
 function removeMarkdownButtons() {
   for (const btn of activeMdButtons) btn.remove();
   activeMdButtons.clear();
   for (const el of document.querySelectorAll('.xmd-plus-md')) el.remove();
+  pruneEmptyActionClusters();
 }
 
 function refreshMediaButtonTitles() {
@@ -2808,7 +2826,13 @@ function scanMediaButtons() {
         btn.title = t('dlAllTitle');
         btn.setAttribute('aria-label', btn.title);
         btn.addEventListener('click', guarded(btn, () => allDownload(root, btn)), true);
-        (actionGroup || root).appendChild(btn);
+        for (const ev of ['pointerdown', 'mousedown', 'mouseup']) {
+          btn.addEventListener(ev, e => e.stopPropagation(), true);
+        }
+        const host = ensureActionCluster(actionGroup, root);
+        const existingMd = [...host.children].find(el => el.classList?.contains('xmd-plus-md'));
+        if (existingMd) host.insertBefore(btn, existingMd);
+        else host.appendChild(btn);
         activeMediaButtons.add(btn);
       }
     }
@@ -2830,7 +2854,8 @@ function scanMediaButtons() {
         for (const ev of ['pointerdown', 'mousedown', 'mouseup']) {
           mdBtn.addEventListener(ev, e => e.stopPropagation(), true);
         }
-        (actionGroup || root).appendChild(mdBtn);
+        const host = ensureActionCluster(actionGroup, root);
+        host.appendChild(mdBtn);
         activeMdButtons.add(mdBtn);
       }
     }
@@ -2847,6 +2872,7 @@ function scanMediaButtons() {
       activeMdButtons.delete(btn);
     }
   }
+  pruneEmptyActionClusters();
 }
 
 function scheduleMediaScan() {
@@ -5129,7 +5155,8 @@ function bindGlobalEvents() {
         node.id === PROFILE_TOP_BTN_ID ||
         node.classList?.contains('xmd-plus-download') ||
         node.classList?.contains('xmd-plus-all') ||
-        node.classList?.contains('xmd-plus-md')
+        node.classList?.contains('xmd-plus-md') ||
+        node.classList?.contains('xkit-action-cluster')
       ) {
         return;
       }
@@ -5302,6 +5329,7 @@ async function init() {
           n.classList?.contains('xmd-plus-download') ||
           n.classList?.contains('xmd-plus-all') ||
           n.classList?.contains('xmd-plus-md') ||
+          n.classList?.contains('xkit-action-cluster') ||
           n.classList?.contains('xkit-exact-time')
         ) continue;
         relevantAnchors = true;
