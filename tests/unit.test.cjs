@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Core = require('../src/core.cjs')();
+const { DICTS } = require('../src/i18n.cjs')();
 const { Queue } = require('../src/queue.cjs')(Core);
 const createResolver = require('../src/resolver.cjs');
 const id = '1111111111111111111', quoteId = '2222222222222222222';
@@ -33,6 +34,16 @@ test('视频严格选择最高码率 MP4，小文件选最低码率', () => {
   assert.equal(Core.chooseVariant(m).height, 720);
   assert.equal(Core.chooseVariant(m, 'small').height, 180);
   assert.equal(Core.chooseVariant(m).ext, 'mp4');
+});
+test('已保存的 current 画质按最高画质处理，非法值也回落到 best', () => {
+  assert.equal(typeof Core.normalizeQuality, 'function');
+  assert.equal(Core.normalizeQuality('current'), 'best');
+  assert.equal(Core.normalizeQuality('best'), 'best');
+  assert.equal(Core.normalizeQuality('small'), 'small');
+  assert.equal(Core.normalizeQuality(''), 'best');
+  assert.equal(Core.normalizeQuality('nope'), 'best');
+  const m = Core.normalizeMedia(video(), 1);
+  assert.equal(Core.chooseVariant(m, Core.normalizeQuality('current')).height, 720);
 });
 test('只有 HLS 时明确报错，不伪装成 MP4', () => {
   const m = Core.normalizeMedia(video('111', [{ content_type: 'application/x-mpegURL', url: 'https://video.twimg.com/a.m3u8' }]), 0);
@@ -188,4 +199,18 @@ test('原生 STORE ZIP 归档保留同名视频的全部内容，不静默覆盖
   const entries = parseStoreZip(zip.toUint8Array());
   assert.deepEqual(entries.map(entry => entry.name), ['X.mp4', 'X (1).mp4', 'X (2).mp4']);
   assert.deepEqual(entries.map(entry => Buffer.from(entry.bytes).toString('utf8')), ['video-1', 'video-2', 'video-3']);
+});
+test('画质文案不再提供当前流地址选项', () => {
+  assert.equal(Object.prototype.hasOwnProperty.call(DICTS.en, 'setQualityCurrent'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(DICTS.zh, 'setQualityCurrent'), false);
+  assert.equal(DICTS.en.setQualityBest, 'Best MP4');
+  assert.equal(DICTS.zh.setQualityBest, '最高画质 MP4');
+});
+test('喜欢页排行暂不支持的中英文案齐全', () => {
+  assert.equal(typeof DICTS.en.toastLikesUnsupported, 'string');
+  assert.equal(typeof DICTS.zh.toastLikesUnsupported, 'string');
+  assert.match(DICTS.zh.toastLikesUnsupported, /暂不支持/);
+  assert.ok(DICTS.en.toastLikesUnsupported.length > 0);
+  assert.equal(DICTS.zh.topLikesUnsupportedTitle, '暂不支持');
+  assert.match(DICTS.zh.topLikesUnsupportedDesc, /暂不支持/);
 });

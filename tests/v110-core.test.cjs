@@ -108,8 +108,36 @@ test('parseXRoute recognizes bookmarks, bookmark folders, status pages, and pres
   assert.equal(HP.parseXRoute('https://x.com/status/1850000000000000001').pageType, 'other');
   assert.equal(HP.parseXRoute('https://x.com/jack').pageType, 'profile');
   assert.equal(HP.parseXRoute('https://x.com/jack/media').tab, 'media');
+  assert.equal(HP.parseXRoute('https://x.com/jack/likes').pageType, 'profile');
+  assert.equal(HP.parseXRoute('https://x.com/jack/likes').tab, 'likes');
   assert.equal(HP.parseXRoute('https://x.com/search?q=from%3Ajack').pageType, 'user_search');
   assert.equal(HP.parseXRoute('https://x.com/home').pageType, 'other');
+});
+
+test('bookmark folder cache keys stay isolated while all-bookmarks keeps __bookmarks__', () => {
+  assert.equal(typeof HP.topCacheKey, 'function');
+  assert.equal(typeof HP.isBookmarksCacheKey, 'function');
+  assert.equal(HP.topCacheKey(HP.parseXRoute('https://x.com/i/bookmarks')), '__bookmarks__');
+  assert.equal(HP.topCacheKey(HP.parseXRoute('https://x.com/i/bookmarks/')), '__bookmarks__');
+  assert.equal(HP.topCacheKey(HP.parseXRoute('https://x.com/i/bookmarks/folder_987-a')), '__bookmarks__:folder_987-a');
+  assert.equal(HP.topCacheKey(HP.parseXRoute('https://x.com/i/bookmarks/FolderB')), '__bookmarks__:FolderB');
+  assert.equal(HP.topCacheKey(HP.parseXRoute('https://x.com/jack')), 'jack');
+  assert.equal(HP.isBookmarksCacheKey('__bookmarks__'), true);
+  assert.equal(HP.isBookmarksCacheKey('__bookmarks__:folder_987-a'), true);
+  assert.equal(HP.isBookmarksCacheKey('jack'), false);
+  assert.equal(HP.isBookmarksFolderCacheKey('__bookmarks__:folder_987-a'), true);
+  assert.equal(HP.isBookmarksFolderCacheKey('__bookmarks__'), false);
+});
+
+test('parseBookmarkFolderId reads bookmark_collection_id from BookmarkFolderTimeline URLs', () => {
+  assert.equal(typeof HP.parseBookmarkFolderId, 'function');
+  const vars = encodeURIComponent(JSON.stringify({ bookmark_collection_id: 'folder_987-a', count: 20 }));
+  assert.equal(
+    HP.parseBookmarkFolderId(`https://x.com/i/api/graphql/hash/BookmarkFolderTimeline?variables=${vars}`),
+    'folder_987-a'
+  );
+  assert.equal(HP.parseBookmarkFolderId('https://x.com/i/api/graphql/hash/Bookmarks?variables=%7B%7D'), '');
+  assert.equal(HP.parseBookmarkFolderId(''), '');
 });
 
 test('normalizeTweetNode and mergeTweets preserve conversationId and inReplyToStatusId', () => {
@@ -165,6 +193,7 @@ test('filterAndSortTweets supports multi-author bookmarks mode and matches autho
   assert.equal(HP.filterAndSortTweets(tweets, { targetHandle: '' }).length, 3);
   assert.equal(HP.filterAndSortTweets(tweets, { targetHandle: '__bookmarks__' }).length, 3);
   assert.equal(HP.filterAndSortTweets(tweets, { targetHandle: '__BOOKMARKS__' }).length, 3);
+  assert.equal(HP.filterAndSortTweets(tweets, { targetHandle: '__bookmarks__:folder_987-a' }).length, 3);
   assert.equal(HP.filterAndSortTweets(tweets, { targetHandle: 'alice' }).length, 1);
 
   assert.deepEqual(

@@ -5,6 +5,17 @@ All notable changes to X Kit will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2027-01-01
+
+Patch release after `v1.2.0`. Includes the tweet action-bar icon fix that landed on `main` without a version bump, and corrects three ranking/download mismatches.
+
+### Fixed
+
+- **Action-bar icons**: Align tweet action-bar download and Markdown icons with X 20px geometry and native SVGs.
+- **Video quality**: Remove the **Current stream** option. Saved settings or imported backups with `quality: "current"` are treated as **Best MP4** and do not error.
+- **Bookmark folders**: Cache, scan, rank, clear, and export each `/i/bookmarks/<folderId>` separately. **All bookmarks** continues to use the existing `__bookmarks__` cache. Clearing all Top caches also deletes per-folder keys.
+- **Likes tab**: Hide the profile **Top** button on `/<user>/likes`. Shortcuts and other Top entry points show a not-supported notice instead of an empty ranking list. Likes routes remain recognized for a future dedicated ranking.
+
 ## [1.2.0] - 2026-12-29
 
 Initial public release of **X Kit**, a local-only, zero-dependency unified userscript for X (`x.com` / `twitter.com`) supporting Tampermonkey and ScriptCat.

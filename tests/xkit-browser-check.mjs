@@ -416,11 +416,11 @@ async function runStaticAudit() {
   assert.deepEqual(getField('name'), ['X Kit'], '@name mismatch');
   assert.deepEqual(getField('author'), ['yJie05up'], '@author mismatch');
   assert.deepEqual(getField('namespace'), ['https://github.com/yJie05up/x-kit'], '@namespace mismatch');
-  assert.deepEqual(getField('version'), ['1.2.0'], '@version mismatch');
+  assert.deepEqual(getField('version'), ['1.2.1'], '@version mismatch');
   assert.deepEqual(getField('run-at'), ['document-start'], '@run-at mismatch');
   assert.ok(hasFlag('noframes'), '@noframes missing');
   assert.deepEqual(getField('require'), [], 'External @require must be empty');
-  assert.equal(manifest.version, '1.2.0', 'build-manifest version mismatch');
+  assert.equal(manifest.version, '1.2.1', 'build-manifest version mismatch');
 
   const expectedMatches = [
     'https://x.com/*',
@@ -475,7 +475,7 @@ async function runStaticAudit() {
     name: 'X Kit',
     author: 'yJie05up',
     namespace: 'https://github.com/yJie05up/x-kit',
-    version: '1.2.0',
+    version: '1.2.1',
     runAt: 'document-start',
     noframes: true,
     requireCount: 0,
@@ -521,8 +521,8 @@ function runUnitTests() {
     skipped: getCount('skipped'),
     todo: getCount('todo'),
   };
-  assert.equal(summary.tests, 103, `Expected 103 unit tests, got ${summary.tests}`);
-  assert.equal(summary.pass, 103, `Expected 103 passing unit tests, got ${summary.pass}`);
+  assert.equal(summary.tests, 108, `Expected 108 unit tests, got ${summary.tests}`);
+  assert.equal(summary.pass, 108, `Expected 108 passing unit tests, got ${summary.pass}`);
   assert.equal(summary.fail, 0, `Expected 0 failing unit tests, got ${summary.fail}`);
   return summary;
 }
@@ -1303,6 +1303,67 @@ async function runBrowserE2E() {
             status: 200,
             contentType: 'application/json',
             body: JSON.stringify(v110Fixtures.tweetDetailPayload),
+          });
+        }
+        if (url.pathname.includes('/BookmarkFolderTimeline')) {
+          let folderId = '';
+          try {
+            folderId = JSON.parse(url.searchParams.get('variables') || '{}').bookmark_collection_id || '';
+          } catch (_) {}
+          const folderTweets = {
+            folderA: {
+              id: '1996100000000000001',
+              handle: 'carol_fa',
+              name: 'Carol FA',
+              text: 'Carol folder A only: alpine notebook index.',
+            },
+            folderB: {
+              id: '1996100000000000002',
+              handle: 'dave_fb',
+              name: 'Dave FB',
+              text: 'Dave folder B only: quiet local archive notes.',
+            },
+          };
+          const item = folderTweets[folderId] || folderTweets.folderA;
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              data: {
+                bookmark_collection_timeline: {
+                  timeline: {
+                    instructions: [{
+                      type: 'TimelineAddEntries',
+                      entries: [{
+                        entryId: `tweet-${item.id}`,
+                        content: {
+                          itemContent: {
+                            tweet_results: {
+                              result: {
+                                __typename: 'Tweet',
+                                rest_id: item.id,
+                                core: { user_results: { result: { core: { screen_name: item.handle, name: item.name } } } },
+                                views: { count: '12000' },
+                                legacy: {
+                                  id_str: item.id,
+                                  full_text: item.text,
+                                  created_at: 'Sun Dec 28 10:00:00 +0000 2026',
+                                  favorite_count: 800,
+                                  retweet_count: 40,
+                                  quote_count: 5,
+                                  bookmark_count: 90,
+                                  reply_count: 12,
+                                },
+                              },
+                            },
+                          },
+                        },
+                      }],
+                    }],
+                  },
+                },
+              },
+            }),
           });
         }
         if (url.pathname.includes('/Bookmarks')) {
@@ -2667,10 +2728,8 @@ async function runBrowserE2E() {
         `;
       });
       await dlPage.waitForTimeout(300);
-      // Set quality to current so inline video click downloads direct video src without GraphQL resolve
+      // GraphQL on this page returns 204, so single download falls back to the inline MP4 src
       await dlPage.evaluate(() => {
-        const cur = window.__xkitDlTest.store.get('xmd-plus-settings');
-        window.__xkitDlTest.store.set('xmd-plus-settings', { ...cur, quality: 'current' });
         document.querySelector('#t-fail-once .xmd-plus-download').click();
         document.querySelector('#t-always-fail .xmd-plus-download').click();
       });
@@ -3708,6 +3767,323 @@ async function runBrowserE2E() {
     } finally {
       await v120Page.close();
     }
+
+    // 21. v1.2.1: quality current migrates to best; bookmark folders isolate caches; likes hides Top
+    await page.evaluate(() => {
+      document.getElementById('xkit-ui').shadowRoot.querySelector('.xk-tab[data-tab="settings"]').click();
+    });
+    await page.waitForTimeout(150);
+    const qualityUi = await page.evaluate(() => {
+      const sr = document.getElementById('xkit-ui').shadowRoot;
+      const selects = [...sr.querySelectorAll('#xk-pane-settings select')];
+      const qual = selects.find((s) => [...s.options].some((o) => o.value === 'best' || o.value === 'small' || o.value === 'current'));
+      return {
+        values: qual ? [...qual.options].map((o) => o.value) : [],
+        labels: qual ? [...qual.options].map((o) => o.textContent.trim()) : [],
+        selected: qual ? qual.value : '',
+      };
+    });
+    assert.deepEqual(qualityUi.values, ['best', 'small'], `Quality select must only offer best/small, got ${JSON.stringify(qualityUi)}`);
+    assert.equal(qualityUi.labels.some((l) => /current stream|当前流/i.test(l)), false, 'Current stream label must be gone');
+
+    const qualityPage = await context.newPage();
+    try {
+      await qualityPage.route('**/*', async (route) => {
+        const url = new URL(route.request().url());
+        if (url.hostname === 'x.com' && !url.pathname.startsWith('/i/api/graphql/')) {
+          return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: xFixtureHtml });
+        }
+        return route.fulfill({ status: 204, body: '' });
+      });
+      await qualityPage.addInitScript(() => {
+        const store = new Map([
+          ['xmd-plus-settings', { quality: 'current', downloadDir: '', downloadDirCleared: true }],
+        ]);
+        window.__xkitQualityStore = store;
+        window.unsafeWindow = window;
+        window.GM_getValue = (k, fb) => (store.has(k) ? JSON.parse(JSON.stringify(store.get(k))) : fb);
+        window.GM_setValue = (k, v) => { store.set(k, JSON.parse(JSON.stringify(v))); };
+        window.GM_addValueChangeListener = () => 1;
+        window.GM_registerMenuCommand = () => 1;
+        window.GM_download = () => ({ abort() {} });
+        window.GM_xmlhttpRequest = () => ({ abort() {} });
+      });
+      await qualityPage.addInitScript({ content: userscriptSrc });
+      await qualityPage.goto('https://x.com/jack', { waitUntil: 'domcontentloaded' });
+      await qualityPage.waitForSelector('#xkit-ui', { state: 'attached', timeout: 10000 });
+      await qualityPage.waitForTimeout(250);
+      await qualityPage.evaluate(() => {
+        document.getElementById('xkit-nav-btn').click();
+        document.getElementById('xkit-ui').shadowRoot.querySelector('.xk-tab[data-tab="settings"]').click();
+      });
+      await qualityPage.waitForTimeout(200);
+      const migrated = await qualityPage.evaluate(() => {
+        const sr = document.getElementById('xkit-ui').shadowRoot;
+        const selects = [...sr.querySelectorAll('#xk-pane-settings select')];
+        const qual = selects.find((s) => [...s.options].some((o) => o.value === 'best' || o.value === 'small' || o.value === 'current'));
+        return {
+          values: qual ? [...qual.options].map((o) => o.value) : [],
+          selected: qual ? qual.value : '',
+          stored: window.__xkitQualityStore.get('xmd-plus-settings')?.quality || '',
+        };
+      });
+      assert.deepEqual(migrated.values, ['best', 'small'], `Migrated quality select mismatch: ${JSON.stringify(migrated)}`);
+      assert.equal(migrated.selected, 'best', `Saved current quality must display as best, got ${migrated.selected}`);
+
+      const backup = {
+        app: 'x-kit',
+        version: '1.2.0',
+        exportedAt: new Date().toISOString(),
+        prefs: { lang: 'en' },
+        settings: { quality: 'current', concurrency: 2 },
+        history: [],
+      };
+      const backupPath = path.join(VERIF_DIR, 'quality-current-backup.json');
+      await fs.writeFile(backupPath, JSON.stringify(backup));
+      const [fileChooser] = await Promise.all([
+        qualityPage.waitForEvent('filechooser'),
+        qualityPage.evaluate(() => {
+          const sr = document.getElementById('xkit-ui').shadowRoot;
+          const btn = [...sr.querySelectorAll('#xk-pane-settings button')].find((b) => /Import backup|导入备份/i.test(b.textContent || ''));
+          btn.click();
+        }),
+      ]);
+      await fileChooser.setFiles(backupPath);
+      await qualityPage.waitForTimeout(300);
+      const imported = await qualityPage.evaluate(() => {
+        const sr = document.getElementById('xkit-ui').shadowRoot;
+        const selects = [...sr.querySelectorAll('#xk-pane-settings select')];
+        const qual = selects.find((s) => [...s.options].some((o) => o.value === 'best' || o.value === 'small' || o.value === 'current'));
+        return {
+          selected: qual ? qual.value : '',
+          stored: window.__xkitQualityStore.get('xmd-plus-settings')?.quality || '',
+          toast: sr.querySelector('.xk-toast')?.textContent || '',
+        };
+      });
+      assert.equal(imported.stored, 'best', `Imported current quality must persist as best, got ${JSON.stringify(imported)}`);
+      assert.equal(imported.selected, 'best', `Imported current quality must display as best, got ${JSON.stringify(imported)}`);
+      assert.equal(/invalid|无效/i.test(imported.toast), false, `Importing current quality must not error: ${imported.toast}`);
+    } finally {
+      await qualityPage.close();
+    }
+
+    const folderTweet = (id, handle, name, text) => ({
+      id,
+      authorHandle: handle,
+      authorName: name,
+      text,
+      likes: 10,
+      views: 100,
+      isRetweet: false,
+      isReply: false,
+      source: 'graphql',
+    });
+    await page.evaluate(async (seeds) => {
+      const openDb = () => new Promise((resolve, reject) => {
+        const req = indexedDB.open('xkit-top-v1', 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains('authors')) req.result.createObjectStore('authors');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      const db = await openDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('authors', 'readwrite');
+        tx.objectStore('authors').put(seeds.all, '__bookmarks__');
+        tx.objectStore('authors').put(seeds.folderA, '__bookmarks__:folderA');
+        tx.objectStore('authors').put(seeds.folderB, '__bookmarks__:folderB');
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error); };
+      });
+      sessionStorage.setItem('xtp_cache_v1:__bookmarks__', JSON.stringify(seeds.all));
+      sessionStorage.setItem('xtp_cache_v1:__bookmarks__:folderA', JSON.stringify(seeds.folderA));
+      sessionStorage.setItem('xtp_cache_v1:__bookmarks__:folderB', JSON.stringify(seeds.folderB));
+    }, {
+      all: [
+        folderTweet('1996000000000000001', 'alice_bm', 'Alice BM', 'Alice bookmark: monochrome keyboard ergonomics guide.'),
+        folderTweet('1996000000000000002', 'bob_bm', 'Bob BM', 'Bob bookmark: Obsidian local-first markdown workflow notes.'),
+      ],
+      folderA: [folderTweet('1996100000000000001', 'carol_fa', 'Carol FA', 'Carol folder A only: alpine notebook index.')],
+      folderB: [folderTweet('1996100000000000002', 'dave_fb', 'Dave FB', 'Dave folder B only: quiet local archive notes.')],
+    });
+
+    async function openBookmarksRoute(pathname, feedHtml) {
+      await page.evaluate(async ({ pathname, feedHtml }) => {
+        document.getElementById('x-view-profile').hidden = true;
+        document.getElementById('x-view-home').hidden = true;
+        document.getElementById('x-view-bookmarks').hidden = false;
+        document.getElementById('x-bookmarks-feed').innerHTML = feedHtml;
+        history.pushState({}, '', pathname);
+        await new Promise((r) => setTimeout(r, 80));
+      }, { pathname, feedHtml });
+      await page.waitForTimeout(400);
+      await page.evaluate(() => {
+        const sr = document.getElementById('xkit-ui').shadowRoot;
+        if (!sr.querySelector('.xk-drawer').classList.contains('open')) {
+          document.getElementById('xkit-nav-btn').click();
+        }
+        sr.querySelector('.xk-tab[data-tab="top"]').click();
+      });
+      await page.waitForTimeout(300);
+    }
+
+    const allFeed = `
+      <article data-testid="tweet">
+        <div class="t-body">
+          <div class="t-head"><div data-testid="User-Name"><a href="/alice_bm"><span class="t-name">Alice BM</span></a></div><a class="t-meta" href="/alice_bm/status/1996000000000000001"><time datetime="2026-12-26T11:00:00Z">Dec 26</time></a></div>
+          <p class="t-text" data-testid="tweetText">Alice bookmark: monochrome keyboard ergonomics guide.</p>
+        </div>
+      </article>`;
+    await openBookmarksRoute('/i/bookmarks', allFeed);
+    const allCacheAudit = await page.evaluate(() => {
+      const cards = [...document.getElementById('xkit-ui').shadowRoot.querySelectorAll('#xk-pane-top .xk-card')];
+      return {
+        count: cards.length,
+        hasAlice: cards.some((c) => c.textContent.includes('alice_bm')),
+        hasBob: cards.some((c) => c.textContent.includes('bob_bm')),
+        hasCarol: cards.some((c) => c.textContent.includes('carol_fa')),
+        hasDave: cards.some((c) => c.textContent.includes('dave_fb')),
+      };
+    });
+    assert.equal(allCacheAudit.hasAlice && allCacheAudit.hasBob, true, `All bookmarks must keep legacy __bookmarks__ cache: ${JSON.stringify(allCacheAudit)}`);
+    assert.equal(allCacheAudit.hasCarol || allCacheAudit.hasDave, false, `All bookmarks must not mix folder caches: ${JSON.stringify(allCacheAudit)}`);
+
+    await openBookmarksRoute('/i/bookmarks/folderA', `
+      <article data-testid="tweet">
+        <div class="t-body">
+          <div class="t-head"><div data-testid="User-Name"><a href="/carol_fa"><span class="t-name">Carol FA</span></a></div><a class="t-meta" href="/carol_fa/status/1996100000000000001"><time datetime="2026-12-28T10:00:00Z">Dec 28</time></a></div>
+          <p class="t-text" data-testid="tweetText">Carol folder A only: alpine notebook index.</p>
+        </div>
+      </article>`);
+    await page.evaluate(async () => {
+      const vars = encodeURIComponent(JSON.stringify({ bookmark_collection_id: 'folderA', count: 20 }));
+      await fetch(`/i/api/graphql/folderHash/BookmarkFolderTimeline?variables=${vars}`);
+    });
+    await page.waitForTimeout(350);
+    const folderAAudit = await page.evaluate(() => {
+      const cards = [...document.getElementById('xkit-ui').shadowRoot.querySelectorAll('#xk-pane-top .xk-card')];
+      return {
+        count: cards.length,
+        hasCarol: cards.some((c) => c.textContent.includes('carol_fa')),
+        hasAlice: cards.some((c) => c.textContent.includes('alice_bm')),
+        hasDave: cards.some((c) => c.textContent.includes('dave_fb')),
+      };
+    });
+    assert.equal(folderAAudit.hasCarol, true, `Folder A must show its own cache: ${JSON.stringify(folderAAudit)}`);
+    assert.equal(folderAAudit.hasAlice || folderAAudit.hasDave, false, `Folder A must not mix other bookmark caches: ${JSON.stringify(folderAAudit)}`);
+
+    const folderACsvPromise = page.waitForEvent('download');
+    await page.evaluate(() => {
+      document.getElementById('xkit-ui').shadowRoot.querySelector('#xk-pane-top button[title="CSV"]').click();
+    });
+    const folderACsv = await fs.readFile(await (await folderACsvPromise).path(), 'utf8');
+    assert.equal(folderACsv.includes('carol_fa'), true, 'Folder A CSV must include folder A author');
+    assert.equal(folderACsv.includes('alice_bm') || folderACsv.includes('dave_fb'), false, 'Folder A CSV must not include other bookmark caches');
+
+    await openBookmarksRoute('/i/bookmarks/folderB', `
+      <article data-testid="tweet">
+        <div class="t-body">
+          <div class="t-head"><div data-testid="User-Name"><a href="/dave_fb"><span class="t-name">Dave FB</span></a></div><a class="t-meta" href="/dave_fb/status/1996100000000000002"><time datetime="2026-12-28T10:00:00Z">Dec 28</time></a></div>
+          <p class="t-text" data-testid="tweetText">Dave folder B only: quiet local archive notes.</p>
+        </div>
+      </article>`);
+    const folderBAudit = await page.evaluate(() => {
+      const cards = [...document.getElementById('xkit-ui').shadowRoot.querySelectorAll('#xk-pane-top .xk-card')];
+      return {
+        hasDave: cards.some((c) => c.textContent.includes('dave_fb')),
+        hasCarol: cards.some((c) => c.textContent.includes('carol_fa')),
+        hasAlice: cards.some((c) => c.textContent.includes('alice_bm')),
+      };
+    });
+    assert.equal(folderBAudit.hasDave, true, `Folder B must show its own cache: ${JSON.stringify(folderBAudit)}`);
+    assert.equal(folderBAudit.hasCarol || folderBAudit.hasAlice, false, `Folder B must not mix other bookmark caches: ${JSON.stringify(folderBAudit)}`);
+
+    await page.evaluate(() => {
+      const btn = document.getElementById('xkit-ui').shadowRoot.querySelector('#xk-pane-top .xk-danger-btn');
+      btn.click();
+      btn.click();
+    });
+    await page.waitForTimeout(250);
+    await openBookmarksRoute('/i/bookmarks/folderA', '');
+    const folderAAfterClearB = await page.evaluate(() => {
+      const cards = [...document.getElementById('xkit-ui').shadowRoot.querySelectorAll('#xk-pane-top .xk-card')];
+      return { hasCarol: cards.some((c) => c.textContent.includes('carol_fa')), count: cards.length };
+    });
+    assert.equal(folderAAfterClearB.hasCarol, true, `Clearing folder B must leave folder A intact: ${JSON.stringify(folderAAfterClearB)}`);
+
+    await openBookmarksRoute('/i/bookmarks', allFeed);
+    const allAfterFolderClear = await page.evaluate(() => {
+      const cards = [...document.getElementById('xkit-ui').shadowRoot.querySelectorAll('#xk-pane-top .xk-card')];
+      return { hasAlice: cards.some((c) => c.textContent.includes('alice_bm')), hasBob: cards.some((c) => c.textContent.includes('bob_bm')) };
+    });
+    assert.equal(allAfterFolderClear.hasAlice && allAfterFolderClear.hasBob, true, `Clearing a folder must leave all-bookmarks cache intact: ${JSON.stringify(allAfterFolderClear)}`);
+
+    const clearedAll = await page.evaluate(async () => {
+      if (typeof window.__xkitTest?.clearAllTopCaches !== 'function') return { ok: false, reason: 'missing_clear_all' };
+      await window.__xkitTest.clearAllTopCaches();
+      const keys = [];
+      await new Promise((resolve, reject) => {
+        const req = indexedDB.open('xkit-top-v1', 1);
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction('authors', 'readonly');
+          const getKeys = tx.objectStore('authors').getAllKeys();
+          getKeys.onsuccess = () => { keys.push(...getKeys.result.map(String)); db.close(); resolve(); };
+          getKeys.onerror = () => { db.close(); reject(getKeys.error); };
+        };
+        req.onerror = () => reject(req.error);
+      });
+      const sessionKeys = [];
+      for (let i = 0; i < sessionStorage.length; i += 1) {
+        const key = sessionStorage.key(i);
+        if (key && key.startsWith('xtp_cache_v1:')) sessionKeys.push(key);
+      }
+      return { ok: true, keys, sessionKeys };
+    });
+    assert.equal(clearedAll.ok, true, `Clear-all hook missing: ${JSON.stringify(clearedAll)}`);
+    assert.equal(clearedAll.keys.some((k) => String(k).startsWith('__bookmarks__')), false, `Clear all must delete folder bookmark caches: ${JSON.stringify(clearedAll)}`);
+    assert.equal(clearedAll.sessionKeys.some((k) => k.includes('__bookmarks__')), false, `Clear all must delete folder session caches: ${JSON.stringify(clearedAll)}`);
+
+    await page.evaluate(() => {
+      document.getElementById('x-view-bookmarks').hidden = true;
+      document.getElementById('x-view-profile').hidden = false;
+      history.pushState({}, '', '/jack/likes');
+    });
+    await page.waitForTimeout(400);
+    const likesHidden = await page.evaluate(() => ({
+      topBtn: Boolean(document.getElementById('xkit-profile-top-btn')),
+      href: location.pathname,
+    }));
+    assert.equal(likesHidden.href, '/jack/likes', 'Likes route must remain recognizable');
+    assert.equal(likesHidden.topBtn, false, 'Top button must be hidden on likes page');
+
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+    await page.keyboard.down('Alt');
+    await page.keyboard.press('t');
+    await page.keyboard.up('Alt');
+    await page.waitForTimeout(250);
+    const likesShortcut = await page.evaluate(() => {
+      const sr = document.getElementById('xkit-ui').shadowRoot;
+      const pane = sr.querySelector('#xk-pane-top');
+      const toast = sr.querySelector('.xk-toast')?.textContent || '';
+      const cards = pane ? pane.querySelectorAll('.xk-card').length : 0;
+      const emptyTitle = pane?.querySelector('.xk-note-title')?.textContent || '';
+      const emptyDesc = pane?.querySelector('.xk-note-desc')?.textContent || '';
+      return {
+        open: sr.querySelector('.xk-drawer')?.classList.contains('open') || false,
+        activeTab: sr.querySelector('.xk-tab.is-active')?.dataset?.tab || '',
+        toast,
+        cards,
+        emptyTitle,
+        emptyDesc,
+        paneText: pane?.textContent || '',
+      };
+    });
+    assert.match(likesShortcut.toast + likesShortcut.paneText, /not supported yet|暂不支持/i, `Likes shortcut must show unsupported notice: ${JSON.stringify(likesShortcut)}`);
+    assert.equal(likesShortcut.cards, 0, 'Likes top pane must not render ranking cards');
+    assert.equal(/No posts ranked yet|还没有排行数据|No bookmarks captured yet|还没有采集到书签/i.test(likesShortcut.emptyTitle), false, `Likes page must not show the empty ranking list: ${JSON.stringify(likesShortcut)}`);
 
     // Verify zero uncaught page errors
     assert.equal(pageErrors.length, 0, `Uncaught page errors: ${pageErrors.join(' | ')}`);

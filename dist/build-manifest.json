@@ -1,6 +1,6 @@
 {
   "name": "X Kit",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "pageCssBytes": 10444,
   "shadowCssBytes": 28039,
   "files": {
@@ -9,8 +9,8 @@
       "sha256": "e487903e3a9d18c63c98ede5fe1fc80f635e10a4b145c515fc92432cc2e4b570"
     },
     "dist/x-kit.user.js": {
-      "bytes": 481440,
-      "sha256": "f9cd9e8855aefaa7926ba3492058af5eb496cf56b93d40dd4015005283fd566e"
+      "bytes": 486422,
+      "sha256": "441a760b0bc316bbbaf963f0bb93df1d27abd28b77a15fa9cb40bd573c1c5fc8"
     }
   }
 }

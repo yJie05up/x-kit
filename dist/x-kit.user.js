@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         X Kit
 // @namespace    https://github.com/yJie05up/x-kit
-// @version      1.2.0
+// @version      1.2.1
 // @description  X-native unified toolkit for Tampermonkey & ScriptCat: Top Posts & Bookmarks, Home Rewind, Original Media Downloader, Markdown export, Reading & Playback enhancements, and Clean Focus.
 // @author       yJie05up
 // @homepageURL  https://github.com/yJie05up/x-kit
@@ -30,7 +30,7 @@
 // @connect      video.twimg.com
 // ==/UserScript==
 /*
-X Kit v1.2.0
+X Kit v1.2.1
 https://github.com/yJie05up/x-kit
 
 MIT License
@@ -146,11 +146,14 @@ function createCore() {
     walk(json);
     return [...groups.values()];
   }
+  function normalizeQuality(quality) {
+    return quality === 'small' ? 'small' : 'best';
+  }
   function chooseVariant(media, quality = 'best') {
     if (media.type === 'photo') return { url: media.url, ext: new URL(media.url).searchParams.get('format') || 'jpg', quality: '原图' };
     const list = media.variants;
     if (!list.length) throw fail('HLS_ONLY', '该视频没有可直接保存的 MP4 地址');
-    const chosen = quality === 'small' ? list[list.length - 1] : list[0];
+    const chosen = normalizeQuality(quality) === 'small' ? list[list.length - 1] : list[0];
     return { ...chosen, ext: 'mp4', quality: [chosen.height ? `${chosen.height}p` : '', chosen.bitrate ? `${Math.round(chosen.bitrate / 1000)} kbps` : ''].filter(Boolean).join(' · ') || 'MP4' };
   }
   function selectMedia(groups, context) {
@@ -287,7 +290,7 @@ function createCore() {
     for (const record of records) { map.delete(record.key); map.set(record.key, record); }
     return [...map.values()].slice(-limit);
   }
-  return { DEFAULT_TEMPLATE, LEGACY_DEFAULT_TEMPLATE, migrateTemplate, fail, safeMediaUrl, originalImage, mediaKey, normalizeMedia, groupsFromJson, chooseVariant, selectMedia, cleanSegment, formatDate, buildFilename, subfolder, withSubfolder, parseDestination, childPath, uniqueNames, LruCache, historyKey, appendHistory };
+  return { DEFAULT_TEMPLATE, LEGACY_DEFAULT_TEMPLATE, migrateTemplate, fail, safeMediaUrl, originalImage, mediaKey, normalizeMedia, groupsFromJson, normalizeQuality, chooseVariant, selectMedia, cleanSegment, formatDate, buildFilename, subfolder, withSubfolder, parseDestination, childPath, uniqueNames, LruCache, historyKey, appendHistory };
 }
 
 /* X Kit — Native PKWARE STORE-mode ZIP builder & reader (MIT, Copyright (c) 2026 yJie05up). */
@@ -1687,6 +1690,49 @@ function createHotPosts() {
     return empty;
   }
 
+  const BOOKMARKS_CACHE_KEY = '__bookmarks__';
+  const BOOKMARKS_FOLDER_PREFIX = '__bookmarks__:';
+  const BOOKMARK_FOLDER_ID_RE = /^[A-Za-z0-9_-]+$/;
+
+  function sanitizeBookmarkFolderId(folderId) {
+    const id = typeof folderId === 'string' ? folderId.trim() : '';
+    return BOOKMARK_FOLDER_ID_RE.test(id) ? id : '';
+  }
+
+  function bookmarksCacheKey(folderId) {
+    const id = sanitizeBookmarkFolderId(folderId);
+    return id ? BOOKMARKS_FOLDER_PREFIX + id : BOOKMARKS_CACHE_KEY;
+  }
+
+  function isBookmarksCacheKey(key) {
+    const value = typeof key === 'string' ? key.trim().toLowerCase() : '';
+    return value === BOOKMARKS_CACHE_KEY || value.startsWith(BOOKMARKS_FOLDER_PREFIX);
+  }
+
+  function isBookmarksFolderCacheKey(key) {
+    const value = typeof key === 'string' ? key.trim() : '';
+    return value.toLowerCase().startsWith(BOOKMARKS_FOLDER_PREFIX) && Boolean(sanitizeBookmarkFolderId(value.slice(BOOKMARKS_FOLDER_PREFIX.length)));
+  }
+
+  function topCacheKey(route) {
+    if (!route || typeof route !== 'object') return '';
+    if (route.pageType === 'bookmarks') return bookmarksCacheKey(route.folderId);
+    return typeof route.handleLower === 'string' ? route.handleLower : '';
+  }
+
+  function parseBookmarkFolderId(url) {
+    if (typeof url !== 'string' || !url) return '';
+    try {
+      const parsed = new URL(url, 'https://x.com');
+      const raw = parsed.searchParams.get('variables');
+      if (!raw) return '';
+      const vars = JSON.parse(raw);
+      return sanitizeBookmarkFolderId(vars && (vars.bookmark_collection_id || vars.bookmarkCollectionId || vars.folderId));
+    } catch (_) {
+      return '';
+    }
+  }
+
   function posNum(val) {
     return typeof val === 'number' && Number.isFinite(val) && val > 0 ? val : 0;
   }
@@ -1840,7 +1886,7 @@ function createHotPosts() {
       typeof opts.targetHandle === 'string' && opts.targetHandle.trim()
         ? opts.targetHandle.trim().replace(/^@/, '').toLowerCase()
         : '';
-    const targetHandleLower = rawTargetHandle === '__bookmarks__' ? '' : rawTargetHandle;
+    const targetHandleLower = isBookmarksCacheKey(rawTargetHandle) ? '' : rawTargetHandle;
     const excludeRetweets = opts.excludeRetweets !== undefined ? Boolean(opts.excludeRetweets) : true;
     const excludeReplies = opts.excludeReplies !== undefined ? Boolean(opts.excludeReplies) : true;
     const mediaFilter = opts.mediaFilter || 'all';
@@ -2722,6 +2768,10 @@ function createHotPosts() {
     normalizeTweetNode,
     extractTweetsFromGraphQL,
     parseXRoute,
+    topCacheKey,
+    isBookmarksCacheKey,
+    isBookmarksFolderCacheKey,
+    parseBookmarkFolderId,
     computeHeatScore,
     computeEngagementRate,
     mergeTweets,
@@ -5613,7 +5663,6 @@ function createI18n() {
       setQuality: 'Video quality',
       setQualityBest: 'Best MP4',
       setQualitySmall: 'Smallest MP4',
-      setQualityCurrent: 'Current stream',
       setSaveDir: 'Save folder',
       setSaveDirPlaceholder: 'Subfolder (e.g. XKit) or drive path (e.g. D:\\XMedia)',
       setAuthorizeBtn: 'Authorize folder',
@@ -5644,6 +5693,9 @@ function createI18n() {
 
       // Toasts
       toastNeedProfile: 'Open an X profile page first to scan top posts.',
+      toastLikesUnsupported: 'Likes ranking is not supported yet.',
+      topLikesUnsupportedTitle: 'Not supported yet',
+      topLikesUnsupportedDesc: 'Likes ranking is not supported yet.',
       toastOpenTweet: 'Open this post to inspect all media variants.',
       toastFallbackCurrent: 'MP4 metadata unavailable, falling back to current stream.',
       toastDupSkip: 'Skipped {count} already saved item(s).',
@@ -5918,7 +5970,6 @@ function createI18n() {
       setQuality: '视频画质',
       setQualityBest: '最高画质 MP4',
       setQualitySmall: '最小体积 MP4',
-      setQualityCurrent: '当前流地址',
       setSaveDir: '保存目录',
       setSaveDirPlaceholder: '相对子目录（如 XKit）或盘符路径（如 D:\\XMedia）',
       setAuthorizeBtn: '授权目录',
@@ -5949,6 +6000,9 @@ function createI18n() {
 
       // Toasts
       toastNeedProfile: '请先打开任意 X 用户主页再扫描热门推文。',
+      toastLikesUnsupported: '喜欢页排行暂不支持。',
+      topLikesUnsupportedTitle: '暂不支持',
+      topLikesUnsupportedDesc: '喜欢页排行暂不支持。',
       toastOpenTweet: '请打开该推文详情页后再获取完整媒体列表。',
       toastFallbackCurrent: '未获取到 MP4 元数据，已回退到当前流地址。',
       toastDupSkip: '已跳过 {count} 个已保存过的媒体。',
@@ -6138,7 +6192,7 @@ function createIcons() {
   return { ICONS, withClass };
 }
 
-/* X Kit v1.2.0 — Unified, zero-floating, X-native Tampermonkey / ScriptCat userscript.
+/* X Kit v1.2.1 — Unified, zero-floating, X-native Tampermonkey / ScriptCat userscript.
  * Copyright (c) 2026 yJie05up — MIT License (https://github.com/yJie05up/x-kit).
  * Modules:
  *   1. Top Posts & Bookmarks ranking + batch download (GraphQL + dual-layout DOM fallback)
@@ -6184,6 +6238,20 @@ const TOP_SCAN_RENDER_THROTTLE_MS = 650;
 const DL_HISTORY_PAGE_SIZE = 50;
 const MAX_BATCH_POSTS = 30;
 const BOOKMARKS_HANDLE = '__bookmarks__';
+
+function currentTopCacheKey() {
+  return HotPosts.topCacheKey(currentRoute) || '';
+}
+function isLikesRoute(route = currentRoute) {
+  return Boolean(route && route.pageType === 'profile' && route.tab === 'likes');
+}
+function isTopRankingRoute(route = currentRoute) {
+  if (!route || isLikesRoute(route)) return false;
+  return route.pageType === 'profile' || route.pageType === 'user_search' || route.pageType === 'bookmarks';
+}
+function toastLikesUnsupported() {
+  toast(t('toastLikesUnsupported'));
+}
 const FOLLOWING_TAB_RE = /following|正在关注|正在跟隨|フォロー中/i;
 const PROMOTED_TEXT_RE = /^(Ad|Promoted|广告|推广|廣告|推廣|プロモーション)$/i;
 
@@ -6764,13 +6832,13 @@ const topState = (() => {
 
   function getAuthorTweetCount(handle) {
     if (!handle) return 0;
-    const handleLower = handle.toLowerCase();
-    const store = userStores.get(handleLower);
+    const cacheKey = HotPosts.isBookmarksCacheKey(handle) ? handle : handle.toLowerCase();
+    const store = userStores.get(cacheKey);
     if (!store) return 0;
-    if (handleLower === BOOKMARKS_HANDLE) return store.size;
+    if (HotPosts.isBookmarksCacheKey(cacheKey)) return store.size;
     let count = 0;
     for (const item of store.values()) {
-      if ((item.authorHandle || '').toLowerCase() === handleLower) count += 1;
+      if ((item.authorHandle || '').toLowerCase() === cacheKey) count += 1;
     }
     return count;
   }
@@ -6818,15 +6886,16 @@ const topState = (() => {
 
   function ingestTweets(tweets, targetHandleOverride, skipNotify = false) {
     if (!Array.isArray(tweets) || tweets.length === 0) return 0;
-    const fallbackHandle = (targetHandleOverride || (currentRoute && currentRoute.handleLower) || '').toLowerCase();
-    const isBookmarksBucket = fallbackHandle === BOOKMARKS_HANDLE;
+    const rawFallback = targetHandleOverride || currentTopCacheKey() || '';
+    const fallbackHandle = HotPosts.isBookmarksCacheKey(rawFallback) ? rawFallback : String(rawFallback).toLowerCase();
+    const isBookmarksBucket = HotPosts.isBookmarksCacheKey(fallbackHandle);
     const buckets = new Map();
 
     for (const tweet of tweets) {
       if (!tweet || !tweet.id) continue;
       if (isBookmarksBucket) {
-        if (!buckets.has(BOOKMARKS_HANDLE)) buckets.set(BOOKMARKS_HANDLE, []);
-        buckets.get(BOOKMARKS_HANDLE).push(tweet);
+        if (!buckets.has(fallbackHandle)) buckets.set(fallbackHandle, []);
+        buckets.get(fallbackHandle).push(tweet);
         continue;
       }
       const authorLower = (tweet.authorHandle || '').toLowerCase();
@@ -6860,13 +6929,30 @@ const topState = (() => {
     );
   }
 
+  function bookmarksTargetForOp(opName, url) {
+    if (opName === 'BookmarkFolderTimeline') {
+      const folderId = HotPosts.parseBookmarkFolderId(url) || (currentRoute.pageType === 'bookmarks' ? currentRoute.folderId : '');
+      if (!folderId) return '';
+      if (currentRoute.pageType !== 'bookmarks' || currentRoute.folderId !== folderId) return '';
+      return HotPosts.topCacheKey({ pageType: 'bookmarks', folderId });
+    }
+    if (opName === 'Bookmarks' || opName === 'BookmarkTimeline') {
+      if (currentRoute.pageType !== 'bookmarks' || currentRoute.folderId) return '';
+      return BOOKMARKS_HANDLE;
+    }
+    return '';
+  }
+
   function ingestGraphQL(json, url) {
     try {
+      if (isLikesRoute()) return;
       const opName = HotPosts.getGraphQLOperationName(url);
       const isBookmarksOp = isBookmarksOperation(opName);
       if (currentRoute.pageType === 'bookmarks' && !isBookmarksOp) return;
       const extracted = HotPosts.extractTweetsFromGraphQL(json, opName);
-      const targetOverride = isBookmarksOp ? BOOKMARKS_HANDLE : undefined;
+      const bookmarkTarget = isBookmarksOp ? bookmarksTargetForOp(opName, url) : '';
+      if (isBookmarksOp && !bookmarkTarget) return;
+      const targetOverride = bookmarkTarget || undefined;
       const added = extracted.tweets.length > 0 ? ingestTweets(extracted.tweets, targetOverride, true) : 0;
       if (isBookmarksOp && currentRoute.pageType !== 'bookmarks') return;
       if (extracted.hasTimelineEntries || added > 0) {
@@ -6880,15 +6966,10 @@ const topState = (() => {
   }
 
   function runDomFallbackScan() {
-    if (!prefs.modules.top || !currentRoute || !currentRoute.handleLower) return;
-    if (
-      currentRoute.pageType !== 'profile' &&
-      currentRoute.pageType !== 'user_search' &&
-      currentRoute.pageType !== 'bookmarks'
-    ) return;
+    if (!prefs.modules.top || !currentRoute || !isTopRankingRoute()) return;
     try {
       const domTweets = HotPosts.scanVisibleDomTweets(document);
-      if (domTweets.length > 0) ingestTweets(domTweets, currentRoute.handleLower);
+      if (domTweets.length > 0) ingestTweets(domTweets, currentTopCacheKey());
     } catch (_) {}
   }
 
@@ -6898,7 +6979,7 @@ const topState = (() => {
     idleDelayMs: 720,
     idleJitterMs: 280,
     maxStalledTicks: 10,
-    getCurrentHandle: () => (currentRoute && currentRoute.handle ? currentRoute.handle : ''),
+    getCurrentHandle: () => currentTopCacheKey(),
     getCount: handle => getAuthorTweetCount(handle),
     getScrollHeight: () => Math.max(document.documentElement?.scrollHeight || 0, document.body?.scrollHeight || 0),
     isNetworkBusy: () => inflightGraphqlCount > 0,
@@ -6928,11 +7009,12 @@ const topState = (() => {
   });
 
   function getFiltered() {
-    if (!currentRoute || !currentRoute.handleLower) return [];
-    const store = getOrCreateStore(currentRoute.handleLower);
+    const cacheKey = currentTopCacheKey();
+    if (!cacheKey || !isTopRankingRoute()) return [];
+    const store = getOrCreateStore(cacheKey);
     const allItems = store ? Array.from(store.values()) : [];
     const filtered = HotPosts.filterAndSortTweets(allItems, {
-      targetHandle: currentRoute.handle,
+      targetHandle: HotPosts.isBookmarksCacheKey(cacheKey) ? cacheKey : currentRoute.handle,
       excludeRetweets: prefs.hot.excludeRetweets,
       excludeReplies: prefs.hot.excludeReplies,
       mediaFilter,
@@ -6953,8 +7035,57 @@ const topState = (() => {
     }
   }
 
+  async function listTopCacheKeys() {
+    const keys = new Set(userStores.keys());
+    try {
+      for (let i = 0; i < window.sessionStorage.length; i += 1) {
+        const raw = window.sessionStorage.key(i);
+        if (raw && raw.startsWith(TOP_CACHE_PREFIX)) keys.add(raw.slice(TOP_CACHE_PREFIX.length));
+      }
+    } catch (_) {}
+    const db = await openTopIdb();
+    if (db) {
+      await new Promise(resolve => {
+        try {
+          const tx = db.transaction(TOP_IDB_STORE, 'readonly');
+          const req = tx.objectStore(TOP_IDB_STORE).getAllKeys();
+          req.onsuccess = () => {
+            for (const key of req.result || []) keys.add(String(key));
+            resolve();
+          };
+          req.onerror = () => resolve();
+        } catch (_) {
+          resolve();
+        }
+      });
+    }
+    return Array.from(keys).filter(Boolean);
+  }
+
+  async function clearCacheKey(handleLower) {
+    if (!handleLower) return;
+    clearedVersions.set(handleLower, (clearedVersions.get(handleLower) || 0) + 1);
+    pendingSaveHandles.delete(handleLower);
+    idbLoadedHandles.delete(handleLower);
+    userStores.delete(handleLower);
+    try { window.sessionStorage.removeItem(TOP_CACHE_PREFIX + handleLower); } catch (_) {}
+    await deleteTopIdb(handleLower);
+  }
+
+  async function clearAllCaches() {
+    scanner.stop();
+    const keys = await listTopCacheKeys();
+    for (const key of keys) await clearCacheKey(key);
+    visibleLimit = TOP_PAGE_SIZE;
+    currentFiltered = [];
+    updateProfileTopAnchor();
+    updateTabCounts();
+    if (drawerOpen && activeTab === 'top') renderTopPane();
+  }
+
   function armOrClear() {
-    if (!currentRoute || !currentRoute.handleLower) return;
+    const cacheKey = currentTopCacheKey();
+    if (!cacheKey) return;
     if (!clearArmed) {
       clearArmed = true;
       if (clearArmTimer) clearTimeout(clearArmTimer);
@@ -6968,19 +7099,14 @@ const topState = (() => {
     }
     resetClearArm();
     scanner.stop();
-    const h = currentRoute.handleLower;
-    clearedVersions.set(h, (clearedVersions.get(h) || 0) + 1);
-    pendingSaveHandles.delete(h);
-    idbLoadedHandles.delete(h);
-    userStores.delete(h);
-    try { window.sessionStorage.removeItem(TOP_CACHE_PREFIX + h); } catch (_) {}
-    void deleteTopIdb(h);
-    visibleLimit = TOP_PAGE_SIZE;
-    currentFiltered = [];
-    runDomFallbackScan();
-    updateProfileTopAnchor();
-    updateTabCounts();
-    renderTopPane();
+    void clearCacheKey(cacheKey).then(() => {
+      visibleLimit = TOP_PAGE_SIZE;
+      currentFiltered = [];
+      runDomFallbackScan();
+      updateProfileTopAnchor();
+      updateTabCounts();
+      renderTopPane();
+    });
   }
 
   return {
@@ -6993,26 +7119,26 @@ const topState = (() => {
     getScanState: () => scanState,
     notifyRateLimited: () => scanner.notifyRateLimited(),
     startScan: () => {
-      if (!currentRoute || !currentRoute.handle) { toast(t('toastNeedProfile')); return; }
+      if (isLikesRoute()) { toastLikesUnsupported(); return; }
+      const cacheKey = currentTopCacheKey();
+      if (!cacheKey) { toast(t('toastNeedProfile')); return; }
       const limit = prefs.hot.scanLimit > 0 ? prefs.hot.scanLimit : Infinity;
-      scanner.start({ handle: currentRoute.handle, targetCount: limit });
+      scanner.start({ handle: cacheKey, targetCount: limit });
     },
     pauseScan: () => scanner.pause(),
     resumeScan: () => scanner.resume(),
     stopScan: () => scanner.stop(),
     handleRouteChange(prevHandle) {
-      if (currentRoute.handleLower !== prevHandle) {
+      if (currentTopCacheKey() !== prevHandle) {
         scanner.stop();
         visibleLimit = TOP_PAGE_SIZE;
         resetClearArm();
       }
-      if (
-        prefs.modules.top &&
-        (currentRoute.pageType === 'profile' || currentRoute.pageType === 'user_search' || currentRoute.pageType === 'bookmarks')
-      ) {
+      if (prefs.modules.top && isTopRankingRoute()) {
         setTimeout(runDomFallbackScan, 500);
       }
     },
+    clearAllCaches,
     getState: () => ({
       visibleLimit,
       mediaFilter,
@@ -7217,7 +7343,7 @@ function handleRouteChange(newHref) {
   const href = newHref || location.href;
   if (href === lastHref) return;
   lastHref = href;
-  const prevHandle = currentRoute.handleLower;
+  const prevHandle = currentTopCacheKey();
   currentRoute = HotPosts.parseXRoute(href);
   if (!isHomePath(location.pathname)) {
     homeFollowingApplied = false;
@@ -7539,7 +7665,7 @@ function findProfileActionRow() {
 
 function updateProfileTopAnchor() {
   const existing = document.getElementById(PROFILE_TOP_BTN_ID);
-  const shouldShow = prefs.modules.top && currentRoute.pageType === 'profile' && Boolean(currentRoute.handle);
+  const shouldShow = prefs.modules.top && currentRoute.pageType === 'profile' && Boolean(currentRoute.handle) && !isLikesRoute();
   if (!shouldShow) {
     if (existing) existing.remove();
     return;
@@ -7628,7 +7754,7 @@ function normalizeSettings(raw) {
   next.downloadDirCleared = source.downloadDirCleared === true;
   next.filename = typeof next.filename === 'string' ? Core.migrateTemplate(next.filename) : mediaDefaults.filename;
   next.concurrency = Math.max(1, Math.min(4, Number(next.concurrency) || 2));
-  if (!['best', 'small', 'current'].includes(next.quality)) next.quality = 'best';
+  next.quality = Core.normalizeQuality(next.quality);
   return next;
 }
 
@@ -8709,16 +8835,16 @@ async function singleDownload(media, btn) {
   if (!context.tweetId) throw Core.fail('NO_TWEET_ID', t('toastOpenTweet'));
   let selection;
   const cached = resolver.cache.get(context.tweetId);
-  if (cached && !(settings.quality === 'current' && context.type === 'video' && context.direct)) {
+  if (cached) {
     try { selection = Core.selectMedia(cached, context); } catch (_) {}
   }
-  if (!selection && !(settings.quality === 'current' && context.type === 'video' && context.direct)) {
+  if (!selection) {
     const topGroup = groupFromTopTweet(topState.getTweetById(context.tweetId));
     if (topGroup) {
       try { selection = Core.selectMedia([topGroup], context); } catch (_) {}
     }
   }
-  if (!selection && (context.type === 'photo' || settings.quality === 'current') && context.direct) {
+  if (!selection && context.type === 'photo' && context.direct) {
     const group = domGroup(context);
     selection = { group, media: group.media[0] };
   }
@@ -9404,10 +9530,7 @@ function showLocationModal(entry) {
 }
 
 function smartDefaultTab() {
-  if (
-    prefs.modules.top &&
-    (currentRoute.pageType === 'profile' || currentRoute.pageType === 'user_search' || currentRoute.pageType === 'bookmarks')
-  ) {
+  if (prefs.modules.top && isTopRankingRoute()) {
     return 'top';
   }
   if (prefs.modules.rewind && isHomePath(location.pathname)) {
@@ -9461,7 +9584,7 @@ function updateTabLabels() {
 
 function updateTabCounts() {
   if (!tabsEl) return;
-  const topN = currentRoute.handle ? topState.getAuthorTweetCount(currentRoute.handle) : 0;
+  const topN = currentTopCacheKey() ? topState.getAuthorTweetCount(currentTopCacheKey()) : 0;
   const rewN = rewindMap.size;
   const dlN = getActiveDownloadCount();
   const map = { top: topN, rewind: rewN, downloads: dlN, settings: 0 };
@@ -9480,8 +9603,10 @@ function updateTabCounts() {
 function updateHeaderMeta() {
   if (!headerSubEl) return;
   if (activeTab === 'top') {
-    if (currentRoute.pageType === 'bookmarks') {
-      const count = topState.getAuthorTweetCount(BOOKMARKS_HANDLE);
+    if (isLikesRoute()) {
+      headerSubEl.textContent = t('toastLikesUnsupported');
+    } else if (currentRoute.pageType === 'bookmarks') {
+      const count = topState.getAuthorTweetCount(currentTopCacheKey());
       headerSubEl.textContent = `${t('bmTitle')} · ${t('bmCaptured', { count })}`;
     } else if (currentRoute.handle) {
       const count = topState.getAuthorTweetCount(currentRoute.handle);
@@ -9499,7 +9624,7 @@ function updateHeaderMeta() {
       failed: count('failed'),
     });
   } else {
-    headerSubEl.textContent = 'v1.2.0';
+    headerSubEl.textContent = 'v1.2.1';
   }
 }
 
@@ -9518,7 +9643,9 @@ function selectTab(id) {
   persistPrefs();
   updateTabLabels();
   updateHeaderMeta();
-  if (target === 'top' && prefs.modules.top && currentRoute.handleLower) {
+  if (target === 'top' && prefs.modules.top && isLikesRoute()) {
+    toastLikesUnsupported();
+  } else if (target === 'top' && prefs.modules.top && currentTopCacheKey()) {
     topState.runDomFallbackScan();
   }
   if (target === 'rewind') void initRewindStore();
@@ -9755,8 +9882,8 @@ function updateTopStatusBarOnly() {
   if (!statusBar) return;
   const st = topState.getScanState();
   const isBookmarks = currentRoute.pageType === 'bookmarks';
-  const onSupported = currentRoute.pageType === 'profile' || currentRoute.pageType === 'user_search' || isBookmarks;
-  const totalCount = onSupported && currentRoute.handle ? topState.getAuthorTweetCount(currentRoute.handle) : 0;
+  const onSupported = isTopRankingRoute();
+  const totalCount = onSupported && currentTopCacheKey() ? topState.getAuthorTweetCount(currentTopCacheKey()) : 0;
   const filteredCount = topState.getCurrentFiltered().length;
   const info = formatTopStatusInfo(st, totalCount);
   statusBar.className = info.cls;
@@ -9771,12 +9898,26 @@ function renderTopPane() {
   const pane = panes.top;
   if (!pane) return;
   lastTopFullRenderAt = Date.now();
+  if (isLikesRoute()) {
+    clearChildren(pane);
+    lastTopToolbarKey = '';
+    const body = makeEl('div', 'xk-body');
+    const note = makeEl('div', 'xk-note');
+    note.append(
+      makeEl('p', 'xk-note-title', t('topLikesUnsupportedTitle')),
+      makeEl('p', 'xk-note-desc', t('topLikesUnsupportedDesc'))
+    );
+    body.appendChild(note);
+    pane.appendChild(body);
+    updateHeaderMeta();
+    return;
+  }
   const prevScroll = pane.querySelector('.xk-body')?.scrollTop || 0;
   const st = topState.getScanState();
   const uiSt = topState.getState();
   const isBookmarks = currentRoute.pageType === 'bookmarks';
-  const onProfile = currentRoute.pageType === 'profile' || currentRoute.pageType === 'user_search' || isBookmarks;
-  const toolbarKey = `${st.status}|${currentRoute.pageType}|${currentRoute.handle || ''}|${currentRoute.tab || ''}|${uiSt.archiveExpanded}|${uiSt.clearArmed}|${uiSt.mediaFilter}|${uiSt.timeRange}|${prefs.hot.sortBy}|${prefs.modules.media}|${i18n.lang}`;
+  const onProfile = isTopRankingRoute();
+  const toolbarKey = `${st.status}|${currentRoute.pageType}|${currentRoute.handle || ''}|${currentRoute.tab || ''}|${currentRoute.folderId || ''}|${uiSt.archiveExpanded}|${uiSt.clearArmed}|${uiSt.mediaFilter}|${uiSt.timeRange}|${prefs.hot.sortBy}|${prefs.modules.media}|${i18n.lang}`;
   const existingToolbar = pane.querySelector('.xk-toolbar');
   const focusInToolbar = Boolean(existingToolbar && shadow?.activeElement && existingToolbar.contains(shadow.activeElement));
   const reuseToolbar = Boolean(existingToolbar && focusInToolbar && toolbarKey === lastTopToolbarKey);
@@ -9787,7 +9928,7 @@ function renderTopPane() {
   const selStart = focusSearch || focusMin || focusArchMin ? shadow.activeElement.selectionStart : null;
 
   const filtered = onProfile ? topState.getFiltered() : [];
-  const totalCount = onProfile && currentRoute.handle ? topState.getAuthorTweetCount(currentRoute.handle) : 0;
+  const totalCount = onProfile && currentTopCacheKey() ? topState.getAuthorTweetCount(currentTopCacheKey()) : 0;
   const mediaPostCount = filtered.filter(tw => Array.isArray(tw.media) && tw.media.length > 0).length;
 
   if (!reuseToolbar) {
@@ -9877,7 +10018,9 @@ function renderTopPane() {
   clearBtn.setAttribute('aria-label', t('clear'));
   searchWrap.append(searchInput, clearBtn);
 
-  const exportStem = isBookmarks ? 'bookmarks' : (currentRoute.handle || 'top');
+  const exportStem = isBookmarks
+    ? (currentRoute.folderId ? `bookmarks-${currentRoute.folderId}` : 'bookmarks')
+    : (currentRoute.handle || 'top');
   const csvBtn = makeBtn('xk-icon-btn is-muted', '', () => {
     if (!currentRoute.handle || !filtered.length) return;
     const csv = HotPosts.exportToCSV(filtered, i18n.lang, isBookmarks ? { includeAuthor: true } : undefined);
@@ -11050,7 +11193,7 @@ function renderSettingsPane() {
   addCol('concurrency', t('setConcurrency'), concSelect);
 
   const qualSelect = makeEl('select', 'xk-select');
-  for (const [v, l] of [['best', t('setQualityBest')], ['small', t('setQualitySmall')], ['current', t('setQualityCurrent')]]) {
+  for (const [v, l] of [['best', t('setQualityBest')], ['small', t('setQualitySmall')]]) {
     const o = makeEl('option', '', l);
     o.value = v;
     qualSelect.appendChild(o);
@@ -11158,7 +11301,7 @@ function renderSettingsPane() {
       try {
         const payload = {
           app: 'x-kit',
-          version: '1.2.0',
+          version: '1.2.1',
           exportedAt: new Date().toISOString(),
           prefs: clonePrefs(await getValue(PREFS_KEY, prefs)),
           settings: normalizeSettings(await getValue(SETTINGS_KEY, settings)),
@@ -11428,6 +11571,9 @@ async function init() {
   refreshExactDates();
   bindGlobalEvents();
   registerMenus();
+  if (window.__xkitTest) {
+    window.__xkitTest.clearAllTopCaches = () => topState.clearAllCaches();
+  }
 
   void initRewindStore();
   syncRewindObserver();
@@ -11498,10 +11644,7 @@ async function init() {
     if (document.visibilityState !== 'hidden') handleRouteChange(location.href);
   }, 600);
 
-  if (
-    prefs.modules.top &&
-    (currentRoute.pageType === 'profile' || currentRoute.pageType === 'user_search' || currentRoute.pageType === 'bookmarks')
-  ) {
+  if (prefs.modules.top && isTopRankingRoute()) {
     topState.runDomFallbackScan();
   }
   maybeForceFollowing();

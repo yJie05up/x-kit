@@ -3,7 +3,7 @@
   <h1>X Kit</h1>
   <p>纯本地、零悬浮的 X（<code>x.com</code> / <code>twitter.com</code>）一体化油猴脚本</p>
   <p>
-    <a href="https://github.com/yJie05up/x-kit/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/version-1.2.0-0f1419?style=flat-square" alt="Version 1.2.0" /></a>
+    <a href="https://github.com/yJie05up/x-kit/releases/tag/v1.2.1"><img src="https://img.shields.io/badge/version-1.2.1-0f1419?style=flat-square" alt="Version 1.2.1" /></a>
     <a href="https://github.com/yJie05up/x-kit/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/yJie05up/x-kit/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status" /></a>
     <a href="../LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f1419?style=flat-square" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/JavaScript%20%26%20CSS-0f1419?style=flat-square" alt="JavaScript & CSS" />
@@ -18,7 +18,7 @@
   </p>
 </div>
 
-X Kit（v1.2.0）是一个只在本地运行的 X（`x.com` / `twitter.com`）油猴脚本，适用于 Tampermonkey（篡改猴）和 ScriptCat（脚本猫）。它把主页与书签排行、首页回溯、原图原视频下载、Markdown 导出、阅读与播放控制以及可选的页面净化收进同一个 Shadow DOM 右侧抽屉（`#xkit-ui`），不在页面角落放置悬浮按钮。
+X Kit（v1.2.1）是一个只在本地运行的 X（`x.com` / `twitter.com`）油猴脚本，适用于 Tampermonkey（篡改猴）和 ScriptCat（脚本猫）。它把主页与书签排行、首页回溯、原图原视频下载、Markdown 导出、阅读与播放控制以及可选的页面净化收进同一个 Shadow DOM 右侧抽屉（`#xkit-ui`），不在页面角落放置悬浮按钮。
 
 所有模块共用一个网络钩子（`fetch` + `XHR`）和一个 SPA 路由监听，不包含任何外部 `@require` 依赖。
 
@@ -30,7 +30,7 @@ X Kit（v1.2.0）是一个只在本地运行的 X（`x.com` / `twitter.com`）�
 
 - 通过 X 的 GraphQL 响应（`api.x.com` / `x.com`）采集推文，并在接口数据不可用时回退到双布局 DOM 提取。
 - 内置自动扫描器，遇到 HTTP 429 频率限制会自动暂停。
-- 支持用户主页和 `/i/bookmarks` 多作者书签页，可按热度（`点赞×1 + 转推×3 + 引用×3.5 + 收藏×2.5 + 回复×2 + 浏览×0.01`）、点赞、浏览、转推、收藏、回复、互动率或最新排序。
+- 支持用户主页和 `/i/bookmarks` 多作者书签页（含书签文件夹独立缓存），可按热度（`点赞×1 + 转推×3 + 引用×3.5 + 收藏×2.5 + 回复×2 + 浏览×0.01`）、点赞、浏览、转推、收藏、回复、互动率或最新排序。
 - 支持按时间范围、媒体类型、过滤转推/回复、最低点赞数和关键词筛选，并提供跳转到 X 高级搜索检索更早推文的入口。
 - 可导出 CSV（书签模式下附带作者列）、JSON、Markdown，并支持**批量下载**（提供 5、10、20 条预设，单次上限 30 条推文）。
 
@@ -44,7 +44,7 @@ X Kit（v1.2.0）是一个只在本地运行的 X（`x.com` / `twitter.com`）�
 
 ### 原图与视频下载
 
-- 图片默认请求原图（`name=orig`）；视频与 GIF 支持选择最高画质 MP4、最小体积 MP4 或当前流地址。
+- 图片默认请求原图（`name=orig`）；视频与 GIF 支持选择最高画质 MP4 或最小体积 MP4。
 - 多媒体推文可打包为 ZIP，使用内置的 PKWARE STORE 模式编码器（零外部库，单包上限 128 MB）。
 - 支持两种保存方式：浏览器默认“下载”目录下的相对子文件夹（`GM_download`），或通过 File System Access API 授权后直接写入本地文件夹（`xmd-save-handles-v1`）。
 - 文件名模板支持 `{user-name}`、`{user-id}`、`{date-time}`、`{status-id}`、`{file-type}`、`{index}`，开启去重后自动跳过已保存文件。
@@ -135,7 +135,7 @@ X Kit（v1.2.0）是一个只在本地运行的 X（`x.com` / `twitter.com`）�
 | `xmd-plus-query` | 缓存的 GraphQL `TweetResultByRestId` / `TweetDetail` 查询模板 |
 | `xmd-save-handles-v1`（IndexedDB） | 已授权的本地文件夹句柄（File System Access API） |
 | `xkit-rewind-v1`（IndexedDB） | 首页回溯记录（最多 3,000 条，回退键 `xkit-rewind-items`） |
-| `xkit-top-v1`（IndexedDB） | 主页与 `__bookmarks__` 缓存（每个键最多 5,000 条，精简回退为 `sessionStorage` 中的 200 条 `xtp_cache_v1:*`） |
+| `xkit-top-v1`（IndexedDB） | 主页、`__bookmarks__` 与各书签文件夹 `__bookmarks__:<folderId>` 缓存（每个键最多 5,000 条，精简回退为 `sessionStorage` 中的 200 条 `xtp_cache_v1:*`） |
 
 ## 开发与测试
 

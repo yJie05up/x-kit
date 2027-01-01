@@ -38,7 +38,7 @@ body:
     id: version
     attributes:
       label: X Kit version
-      value: 1.2.0
+      value: 1.2.1
     validations:
       required: true
 

@@ -1,6 +1,6 @@
 {
   "name": "x-kit",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "X-native unified userscript for Tampermonkey & ScriptCat: Top Posts & Bookmarks, Home Rewind, Original Media Downloader, Markdown Export, and Clean Focus.",
   "author": "yJie05up",
