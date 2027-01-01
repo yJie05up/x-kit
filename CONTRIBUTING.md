@@ -18,7 +18,7 @@ tools/
 tests/
   *.test.cjs       Unit tests executed with Node's built-in test runner
   perf-bench.mjs   Parser, ranking, search, and scanner performance benchmark
-  xkit-browser-check.mjs  Optional Playwright end-to-end verification harness
+  xkit-browser-check.mjs  Playwright end-to-end verification harness (run in CI)
 dist/
   x-kit.user.js    Generated single-file userscript bundle
   build-manifest.json  Version, CSS byte counts, and SHA-256 checksums
@@ -50,13 +50,24 @@ npm run bench
 npm run verify
 ```
 
-### Optional Browser Verification
+### Browser Verification
 
-`tests/xkit-browser-check.mjs` can be pointed at a local Playwright / browser installation via environment variables:
+CI runs `tests/xkit-browser-check.mjs` on every push to `main` and every pull request. Locally, point the harness at a Playwright / browser installation via environment variables:
 
 ```bash
 XKIT_PLAYWRIGHT_ENTRY=playwright-core \
 XKIT_BROWSER_PATH=/path/to/chromium-or-edge \
+node tests/xkit-browser-check.mjs
+```
+
+On Linux, `XKIT_PLAYWRIGHT_ENTRY` must be the Playwright **entry file**, not the package directory. The harness loads Playwright with ESM `import()`, and Node rejects a directory path (`ERR_UNSUPPORTED_DIR_IMPORT`). Keep Playwright outside the repository so the tree stays zero-dependency. CI pins `playwright-core@1.66.1` and uses `index.mjs`:
+
+```bash
+# Install the same pinned playwright-core CI uses, outside the repo.
+npm install --prefix /tmp/xkit-playwright --no-fund --no-audit playwright-core@1.66.1
+
+XKIT_PLAYWRIGHT_ENTRY=/tmp/xkit-playwright/node_modules/playwright-core/index.mjs \
+XKIT_BROWSER_PATH=/usr/bin/google-chrome \
 node tests/xkit-browser-check.mjs
 ```
 
