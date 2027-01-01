@@ -3,7 +3,7 @@
   <h1>X Kit</h1>
   <p>로컬 전용, 플로팅 없는 통합 X(<code>x.com</code> / <code>twitter.com</code>) 유저스크립트</p>
   <p>
-    <a href="https://github.com/yJie05up/x-kit/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/version-1.2.0-0f1419?style=flat-square" alt="Version 1.2.0" /></a>
+    <a href="https://github.com/yJie05up/x-kit/releases/tag/v1.2.1"><img src="https://img.shields.io/badge/version-1.2.1-0f1419?style=flat-square" alt="Version 1.2.1" /></a>
     <a href="https://github.com/yJie05up/x-kit/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/yJie05up/x-kit/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status" /></a>
     <a href="../LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f1419?style=flat-square" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/JavaScript%20%26%20CSS-0f1419?style=flat-square" alt="JavaScript & CSS" />
@@ -18,7 +18,7 @@
   </p>
 </div>
 
-X Kit(v1.2.0)는 Tampermonkey와 ScriptCat에서 동작하는 로컬 전용 X(`x.com` / `twitter.com`) 유저스크립트입니다. 프로필과 북마크 랭킹, 홈 타임라인 기록, 원본 미디어 저장, Markdown 내보내기, 재생 제어, 선택형 화면 정리를 하나의 Shadow DOM 드로어(`#xkit-ui`)에 담았습니다. 화면 모서리에 떠 있는 플로팅 버튼은 두지 않습니다.
+X Kit(v1.2.1)는 Tampermonkey와 ScriptCat에서 동작하는 로컬 전용 X(`x.com` / `twitter.com`) 유저스크립트입니다. 프로필과 북마크 랭킹, 홈 타임라인 기록, 원본 미디어 저장, Markdown 내보내기, 재생 제어, 선택형 화면 정리를 하나의 Shadow DOM 드로어(`#xkit-ui`)에 담았습니다. 화면 모서리에 떠 있는 플로팅 버튼은 두지 않습니다.
 
 모든 모듈은 네트워크 훅(`fetch` / `XHR`) 하나와 SPA 라우트 감시자 하나를 공유하며, 외부 `@require` 의존성이 없습니다.
 
@@ -30,7 +30,7 @@ X Kit(v1.2.0)는 Tampermonkey와 ScriptCat에서 동작하는 로컬 전용 X(`x
 
 - GraphQL 응답(`api.x.com` / `x.com`)에서 게시물을 수집하며, 응답을 얻지 못하면 두 가지 레이아웃을 지원하는 DOM 폴백으로 보완합니다.
 - 자동 스캐너는 HTTP 429 요청 제한을 만나면 자동으로 일시정지합니다.
-- 프로필 타임라인과 다중 작성자 `/i/bookmarks`를 Heat(`좋아요×1 + 리포스트×3 + 인용×3.5 + 북마크×2.5 + 답글×2 + 조회×0.01`), 좋아요, 조회수, 리포스트, 북마크, 답글, 참여율, 최신순으로 정렬합니다.
+- 프로필 타임라인과 다중 작성자 `/i/bookmarks`(폴더별 독립 캐시 포함)를 Heat(`좋아요×1 + 리포스트×3 + 인용×3.5 + 북마크×2.5 + 답글×2 + 조회×0.01`), 좋아요, 조회수, 리포스트, 북마크, 답글, 참여율, 최신순으로 정렬합니다.
 - 기간, 미디어 유형, 리포스트·답글 제외, 최소 좋아요, 키워드로 필터링하고, 오래된 게시물은 X 고급 검색으로 바로 이동할 수 있습니다.
 - CSV(북마크 모드에서 작성자 열 포함), JSON, Markdown 내보내기를 지원하며, 한 번에 최대 30개 게시물까지 일괄 저장(5 / 10 / 20개 프리셋)할 수 있습니다.
 
@@ -44,7 +44,7 @@ X Kit(v1.2.0)는 Tampermonkey와 ScriptCat에서 동작하는 로컬 전용 X(`x
 
 ### 원본 미디어 다운로더
 
-- 이미지는 원본 해상도(`name=orig`)로 저장하고, 동영상과 GIF는 최고 화질 MP4, 최소 용량 MP4, 현재 스트림 중에서 고릅니다.
+- 이미지는 원본 해상도(`name=orig`)로 저장하고, 동영상과 GIF는 최고 화질 MP4 또는 최소 용량 MP4 중에서 고릅니다.
 - 미디어가 여러 개인 게시물은 내장 PKWARE STORE 모드 인코더로 ZIP으로 묶습니다(외부 라이브러리 없음, 파일당 128 MB 제한).
 - 브라우저 기본 다운로드 폴더 아래 하위 폴더(`GM_download`)와 File System Access API로 승인한 로컬 폴더 직접 쓰기(`xmd-save-handles-v1`)를 모두 지원합니다.
 - 파일명 템플릿에서 `{user-name}`, `{user-id}`, `{date-time}`, `{status-id}`, `{file-type}`, `{index}` 토큰을 사용할 수 있습니다.
@@ -135,7 +135,7 @@ Tampermonkey를 권장하며 ScriptCat도 지원합니다.
 | `xmd-plus-query` | 캐시된 GraphQL `TweetResultByRestId` / `TweetDetail` 쿼리 템플릿 |
 | `xmd-save-handles-v1`(IndexedDB) | 승인된 File System Access 디렉터리 핸들 |
 | `xkit-rewind-v1`(IndexedDB) | 홈 기록(최대 3,000건, 폴백 키 `xkit-rewind-items`) |
-| `xkit-top-v1`(IndexedDB) | 프로필과 `__bookmarks__` 캐시(키당 최대 5,000건, `sessionStorage` 폴백 `xtp_cache_v1:*` 200건) |
+| `xkit-top-v1`(IndexedDB) | 프로필, `__bookmarks__`, 폴더별 `__bookmarks__:<folderId>` 캐시(키당 최대 5,000건, `sessionStorage` 폴백 `xtp_cache_v1:*` 200건) |
 
 ## 개발 및 검증
 

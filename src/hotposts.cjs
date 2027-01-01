@@ -601,6 +601,49 @@ function createHotPosts() {
     return empty;
   }
 
+  const BOOKMARKS_CACHE_KEY = '__bookmarks__';
+  const BOOKMARKS_FOLDER_PREFIX = '__bookmarks__:';
+  const BOOKMARK_FOLDER_ID_RE = /^[A-Za-z0-9_-]+$/;
+
+  function sanitizeBookmarkFolderId(folderId) {
+    const id = typeof folderId === 'string' ? folderId.trim() : '';
+    return BOOKMARK_FOLDER_ID_RE.test(id) ? id : '';
+  }
+
+  function bookmarksCacheKey(folderId) {
+    const id = sanitizeBookmarkFolderId(folderId);
+    return id ? BOOKMARKS_FOLDER_PREFIX + id : BOOKMARKS_CACHE_KEY;
+  }
+
+  function isBookmarksCacheKey(key) {
+    const value = typeof key === 'string' ? key.trim().toLowerCase() : '';
+    return value === BOOKMARKS_CACHE_KEY || value.startsWith(BOOKMARKS_FOLDER_PREFIX);
+  }
+
+  function isBookmarksFolderCacheKey(key) {
+    const value = typeof key === 'string' ? key.trim() : '';
+    return value.toLowerCase().startsWith(BOOKMARKS_FOLDER_PREFIX) && Boolean(sanitizeBookmarkFolderId(value.slice(BOOKMARKS_FOLDER_PREFIX.length)));
+  }
+
+  function topCacheKey(route) {
+    if (!route || typeof route !== 'object') return '';
+    if (route.pageType === 'bookmarks') return bookmarksCacheKey(route.folderId);
+    return typeof route.handleLower === 'string' ? route.handleLower : '';
+  }
+
+  function parseBookmarkFolderId(url) {
+    if (typeof url !== 'string' || !url) return '';
+    try {
+      const parsed = new URL(url, 'https://x.com');
+      const raw = parsed.searchParams.get('variables');
+      if (!raw) return '';
+      const vars = JSON.parse(raw);
+      return sanitizeBookmarkFolderId(vars && (vars.bookmark_collection_id || vars.bookmarkCollectionId || vars.folderId));
+    } catch (_) {
+      return '';
+    }
+  }
+
   function posNum(val) {
     return typeof val === 'number' && Number.isFinite(val) && val > 0 ? val : 0;
   }
@@ -754,7 +797,7 @@ function createHotPosts() {
       typeof opts.targetHandle === 'string' && opts.targetHandle.trim()
         ? opts.targetHandle.trim().replace(/^@/, '').toLowerCase()
         : '';
-    const targetHandleLower = rawTargetHandle === '__bookmarks__' ? '' : rawTargetHandle;
+    const targetHandleLower = isBookmarksCacheKey(rawTargetHandle) ? '' : rawTargetHandle;
     const excludeRetweets = opts.excludeRetweets !== undefined ? Boolean(opts.excludeRetweets) : true;
     const excludeReplies = opts.excludeReplies !== undefined ? Boolean(opts.excludeReplies) : true;
     const mediaFilter = opts.mediaFilter || 'all';
@@ -1636,6 +1679,10 @@ function createHotPosts() {
     normalizeTweetNode,
     extractTweetsFromGraphQL,
     parseXRoute,
+    topCacheKey,
+    isBookmarksCacheKey,
+    isBookmarksFolderCacheKey,
+    parseBookmarkFolderId,
     computeHeatScore,
     computeEngagementRate,
     mergeTweets,

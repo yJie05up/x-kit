@@ -44,7 +44,7 @@ if (app.includes('__XKIT_PAGE_STYLE__') || app.includes('__XKIT_SHADOW_STYLE__')
 const metadata = `// ==UserScript==
 // @name         X Kit
 // @namespace    https://github.com/yJie05up/x-kit
-// @version      1.2.0
+// @version      1.2.1
 // @description  X-native unified toolkit for Tampermonkey & ScriptCat: Top Posts & Bookmarks, Home Rewind, Original Media Downloader, Markdown export, Reading & Playback enhancements, and Clean Focus.
 // @author       yJie05up
 // @homepageURL  https://github.com/yJie05up/x-kit
@@ -76,7 +76,7 @@ const metadata = `// ==UserScript==
 
 const licenseComment =
   '/*\n' +
-  'X Kit v1.2.0\n' +
+  'X Kit v1.2.1\n' +
   'https://github.com/yJie05up/x-kit\n\n' +
   license.replace(/\*\//g, '* /').trim() +
   '\n*/\n';
@@ -115,7 +115,7 @@ await fs.writeFile(
   JSON.stringify(
     {
       name: 'X Kit',
-      version: '1.2.0',
+      version: '1.2.1',
       pageCssBytes: Buffer.byteLength(pageCss),
       shadowCssBytes: Buffer.byteLength(shadowCss),
       files,

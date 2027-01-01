@@ -3,7 +3,7 @@
   <h1>X Kit</h1>
   <p>Local-first, zero-floating unified userscript for X (<code>x.com</code> / <code>twitter.com</code>)</p>
   <p>
-    <a href="https://github.com/yJie05up/x-kit/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/version-1.2.0-0f1419?style=flat-square" alt="Version 1.2.0" /></a>
+    <a href="https://github.com/yJie05up/x-kit/releases/tag/v1.2.1"><img src="https://img.shields.io/badge/version-1.2.1-0f1419?style=flat-square" alt="Version 1.2.1" /></a>
     <a href="https://github.com/yJie05up/x-kit/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/yJie05up/x-kit/ci.yml?branch=main&style=flat-square&label=CI" alt="CI status" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f1419?style=flat-square" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/JavaScript%20%26%20CSS-0f1419?style=flat-square" alt="JavaScript & CSS" />
@@ -18,7 +18,7 @@
   </p>
 </div>
 
-X Kit (v1.2.0) is a local-only userscript for X (`x.com` / `twitter.com`) built for Tampermonkey and ScriptCat. It puts profile and bookmark ranking, Home timeline history, original media downloads, Markdown export, playback controls, and optional layout cleanup inside one Shadow DOM drawer (`#xkit-ui`) with no floating corner buttons.
+X Kit (v1.2.1) is a local-only userscript for X (`x.com` / `twitter.com`) built for Tampermonkey and ScriptCat. It puts profile and bookmark ranking, Home timeline history, original media downloads, Markdown export, playback controls, and optional layout cleanup inside one Shadow DOM drawer (`#xkit-ui`) with no floating corner buttons.
 
 All modules share one network hook (`fetch` and `XHR`), one SPA route observer, and zero external `@require` dependencies.
 
@@ -30,7 +30,7 @@ All modules share one network hook (`fetch` and `XHR`), one SPA route observer, 
 
 - Captures posts through X's GraphQL responses (`api.x.com` / `x.com`) with dual-layout DOM fallback.
 - Includes an auto-scanner that pauses automatically on HTTP 429 rate limits.
-- Ranks profile timelines and multi-author `/i/bookmarks` collections by Heat (`Likes×1 + Reposts×3 + Quotes×3.5 + Bookmarks×2.5 + Replies×2 + Views×0.01`), Likes, Views, Reposts, Bookmarks, Replies, Engagement Rate, or Newest.
+- Ranks profile timelines and multi-author `/i/bookmarks` collections, including per-folder caches, by Heat (`Likes×1 + Reposts×3 + Quotes×3.5 + Bookmarks×2.5 + Replies×2 + Views×0.01`), Likes, Views, Reposts, Bookmarks, Replies, Engagement Rate, or Newest.
 - Filters by time range, media type, reposts, replies, minimum likes, and keyword, with a shortcut to X advanced search for older posts.
 - Exports rankings to CSV (including author column in Bookmarks mode), JSON, or Markdown, and queues **Batch save** downloads (5, 10, or 20 presets, capped at 30 posts per batch).
 
@@ -44,7 +44,7 @@ All modules share one network hook (`fetch` and `XHR`), one SPA route observer, 
 
 ### Original Media Downloader
 
-- Downloads photos at original resolution (`name=orig`) and selects Best MP4, Smallest MP4, or Current stream for videos and GIFs.
+- Downloads photos at original resolution (`name=orig`) and selects Best MP4 or Smallest MP4 for videos and GIFs.
 - Bundles multi-media posts into ZIP archives using a built-in PKWARE STORE-mode encoder (zero external library, 128 MB cap per archive).
 - Supports both a relative subfolder under the browser's Downloads directory (`GM_download`) and direct local folder writes via the File System Access API (`xmd-save-handles-v1`).
 - Customizes filenames with `{user-name}`, `{user-id}`, `{date-time}`, `{status-id}`, `{file-type}`, and `{index}`, and skips already-saved items when enabled.
@@ -135,7 +135,7 @@ Tampermonkey is recommended; ScriptCat is also supported.
 | `xmd-plus-query` | Cached GraphQL `TweetResultByRestId` / `TweetDetail` query template |
 | `xmd-save-handles-v1` (IndexedDB) | Authorized File System Access directory handle for direct local writes |
 | `xkit-rewind-v1` (IndexedDB) | Home timeline Rewind history (up to 3,000 posts; fallback key `xkit-rewind-items`) |
-| `xkit-top-v1` (IndexedDB) | Cached profile and `__bookmarks__` posts (up to 5,000 per key; slimmed 200-item `sessionStorage` fallback `xtp_cache_v1:*`) |
+| `xkit-top-v1` (IndexedDB) | Cached profile, `__bookmarks__`, and per-folder `__bookmarks__:<folderId>` posts (up to 5,000 per key; slimmed 200-item `sessionStorage` fallback `xtp_cache_v1:*`) |
 
 ## Development
 

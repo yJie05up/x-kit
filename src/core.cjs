@@ -87,11 +87,14 @@ function createCore() {
     walk(json);
     return [...groups.values()];
   }
+  function normalizeQuality(quality) {
+    return quality === 'small' ? 'small' : 'best';
+  }
   function chooseVariant(media, quality = 'best') {
     if (media.type === 'photo') return { url: media.url, ext: new URL(media.url).searchParams.get('format') || 'jpg', quality: '原图' };
     const list = media.variants;
     if (!list.length) throw fail('HLS_ONLY', '该视频没有可直接保存的 MP4 地址');
-    const chosen = quality === 'small' ? list[list.length - 1] : list[0];
+    const chosen = normalizeQuality(quality) === 'small' ? list[list.length - 1] : list[0];
     return { ...chosen, ext: 'mp4', quality: [chosen.height ? `${chosen.height}p` : '', chosen.bitrate ? `${Math.round(chosen.bitrate / 1000)} kbps` : ''].filter(Boolean).join(' · ') || 'MP4' };
   }
   function selectMedia(groups, context) {
@@ -228,6 +231,6 @@ function createCore() {
     for (const record of records) { map.delete(record.key); map.set(record.key, record); }
     return [...map.values()].slice(-limit);
   }
-  return { DEFAULT_TEMPLATE, LEGACY_DEFAULT_TEMPLATE, migrateTemplate, fail, safeMediaUrl, originalImage, mediaKey, normalizeMedia, groupsFromJson, chooseVariant, selectMedia, cleanSegment, formatDate, buildFilename, subfolder, withSubfolder, parseDestination, childPath, uniqueNames, LruCache, historyKey, appendHistory };
+  return { DEFAULT_TEMPLATE, LEGACY_DEFAULT_TEMPLATE, migrateTemplate, fail, safeMediaUrl, originalImage, mediaKey, normalizeMedia, groupsFromJson, normalizeQuality, chooseVariant, selectMedia, cleanSegment, formatDate, buildFilename, subfolder, withSubfolder, parseDestination, childPath, uniqueNames, LruCache, historyKey, appendHistory };
 }
 module.exports = createCore;

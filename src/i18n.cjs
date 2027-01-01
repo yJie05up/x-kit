@@ -173,7 +173,6 @@ function createI18n() {
       setQuality: 'Video quality',
       setQualityBest: 'Best MP4',
       setQualitySmall: 'Smallest MP4',
-      setQualityCurrent: 'Current stream',
       setSaveDir: 'Save folder',
       setSaveDirPlaceholder: 'Subfolder (e.g. XKit) or drive path (e.g. D:\\XMedia)',
       setAuthorizeBtn: 'Authorize folder',
@@ -204,6 +203,9 @@ function createI18n() {
 
       // Toasts
       toastNeedProfile: 'Open an X profile page first to scan top posts.',
+      toastLikesUnsupported: 'Likes ranking is not supported yet.',
+      topLikesUnsupportedTitle: 'Not supported yet',
+      topLikesUnsupportedDesc: 'Likes ranking is not supported yet.',
       toastOpenTweet: 'Open this post to inspect all media variants.',
       toastFallbackCurrent: 'MP4 metadata unavailable, falling back to current stream.',
       toastDupSkip: 'Skipped {count} already saved item(s).',
@@ -478,7 +480,6 @@ function createI18n() {
       setQuality: '视频画质',
       setQualityBest: '最高画质 MP4',
       setQualitySmall: '最小体积 MP4',
-      setQualityCurrent: '当前流地址',
       setSaveDir: '保存目录',
       setSaveDirPlaceholder: '相对子目录（如 XKit）或盘符路径（如 D:\\XMedia）',
       setAuthorizeBtn: '授权目录',
@@ -509,6 +510,9 @@ function createI18n() {
 
       // Toasts
       toastNeedProfile: '请先打开任意 X 用户主页再扫描热门推文。',
+      toastLikesUnsupported: '喜欢页排行暂不支持。',
+      topLikesUnsupportedTitle: '暂不支持',
+      topLikesUnsupportedDesc: '喜欢页排行暂不支持。',
       toastOpenTweet: '请打开该推文详情页后再获取完整媒体列表。',
       toastFallbackCurrent: '未获取到 MP4 元数据，已回退到当前流地址。',
       toastDupSkip: '已跳过 {count} 个已保存过的媒体。',
