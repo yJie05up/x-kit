@@ -77,3 +77,82 @@ jobs:
       - name: Run performance benchmark (advisory on shared runners)
         continue-on-error: true
         run: npm run bench
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_CORE_VERSION: 1.66.1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install pinned Playwright
+        run: |
+          set -euo pipefail
+          PW_PREFIX="${RUNNER_TEMP}/xkit-playwright"
+          mkdir -p "$PW_PREFIX"
+          npm install --prefix "$PW_PREFIX" --no-fund --no-audit --ignore-scripts "playwright-core@${PLAYWRIGHT_CORE_VERSION}"
+          ENTRY="${PW_PREFIX}/node_modules/playwright-core/index.mjs"
+          if [ ! -f "$ENTRY" ]; then
+            echo "Pinned Playwright entry file is missing: $ENTRY"
+            exit 1
+          fi
+          INSTALLED="$(node -p "require('${PW_PREFIX}/node_modules/playwright-core/package.json').version")"
+          if [ "$INSTALLED" != "$PLAYWRIGHT_CORE_VERSION" ]; then
+            echo "Expected playwright-core ${PLAYWRIGHT_CORE_VERSION}, got ${INSTALLED}"
+            exit 1
+          fi
+          echo "XKIT_PLAYWRIGHT_ENTRY=${ENTRY}" >> "$GITHUB_ENV"
+          echo "Installed playwright-core ${INSTALLED}"
+          echo "Playwright entry file: ${ENTRY}"
+
+      - name: Resolve Chrome browser path
+        run: |
+          set -euo pipefail
+          for candidate in /usr/bin/google-chrome /usr/bin/google-chrome-stable /usr/bin/chromium-browser /usr/bin/chromium; do
+            if [ -x "$candidate" ]; then
+              echo "XKIT_BROWSER_PATH=${candidate}" >> "$GITHUB_ENV"
+              echo "Browser executable: ${candidate}"
+              "$candidate" --version
+              exit 0
+            fi
+          done
+          echo "No Chrome/Chromium executable found for browser acceptance"
+          exit 1
+
+      - name: Run browser acceptance
+        run: node tests/xkit-browser-check.mjs
+
+      - name: Print browser acceptance failure details
+        if: failure()
+        run: |
+          set -euo pipefail
+          echo "Browser acceptance job failed. Inspect the failed step name above."
+          echo "Playwright entry: ${XKIT_PLAYWRIGHT_ENTRY:-unset}"
+          echo "Browser path: ${XKIT_BROWSER_PATH:-unset}"
+          REPORT="dist/verification/xkit-browser-report.json"
+          if [ -f "$REPORT" ]; then
+            echo "---- ${REPORT} (ok / knownBugs / pageErrors) ----"
+            node -e '
+              const report = require("./dist/verification/xkit-browser-report.json");
+              console.log(JSON.stringify({
+                ok: report.ok,
+                knownBugs: report.e2e && report.e2e.knownBugs,
+                pageErrors: report.e2e && report.e2e.pageErrors,
+                consoleErrors: report.e2e && report.e2e.consoleErrors,
+              }, null, 2));
+            '
+          else
+            echo "No ${REPORT} was written. The check aborted before saving a report; the assertion or stack is in the failed step log."
+          fi
+          if [ -d dist/verification ]; then
+            echo "---- dist/verification ----"
+            ls -la dist/verification
+          fi
